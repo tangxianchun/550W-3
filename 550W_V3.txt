@@ -328,7 +328,7 @@ local creds = window:Tab("联动脚本",'6035145364')
 
 local tool = creds:section("『联动』",true)
 
-a:Button("Galactic",function()
+tool:Button("Galactic",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/GalacticScripts/Galactic-Hub/refs/heads/main/WindUI"))()
 end)
 
