@@ -1253,6 +1253,14 @@ tool:Button("紫色手电筒买东西时使用",function()
        loadstring(game:HttpGet("https://raw.githubusercontent.com/K0t1n/Public/main/Purple%20Flashlight"))()
 end)
 
+local creds = window:Tab("汉堡",'6035145364')
+
+local a = creds:section("Burgerz",true)
+
+a:Button("alisonburgerz",function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/keeloby/-/refs/heads/main/alisonburgerz"))()
+end)
+
 local creds = window:Tab("僵尸竞技场",'6035145364')
 
 local a = creds:section("Zombie Arena",true)
