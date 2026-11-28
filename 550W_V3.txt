@@ -2289,6 +2289,10 @@ local creds = window:Tab("海贼王",'6035145364')
 
 local bin = creds:section("『Blox Fruits』",true)
 
+bin:Button("Arvyn",function()
+loadstring(game:HttpGet("https://api.luasentry.com/api/scripts/loader/e664cbd4c071c95381797367d7444a7b.lua"))()
+end)
+
 bin:Button("SpectrumX",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Rafanchik123/script/main/SpectrumX"))()
 end)
