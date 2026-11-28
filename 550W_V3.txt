@@ -1253,6 +1253,14 @@ tool:Button("紫色手电筒买东西时使用",function()
        loadstring(game:HttpGet("https://raw.githubusercontent.com/K0t1n/Public/main/Purple%20Flashlight"))()
 end)
 
+local creds = window:Tab("剥皮土地",'6035145364')
+
+local a = creds:section("Peel THE Potato 🥔",true)
+
+a:Button("dark",function()
+loadstring(game:HttpGet("https://darkspawnerscript.com/scripts/peel-the-potato.lua"))()
+end)
+
 local creds = window:Tab("清除虫子",'6035145364')
 
 local a = creds:section("Clean The Bugs 🐜",true)
