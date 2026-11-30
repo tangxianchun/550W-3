@@ -1253,6 +1253,22 @@ tool:Button("紫色手电筒买东西时使用",function()
        loadstring(game:HttpGet("https://raw.githubusercontent.com/K0t1n/Public/main/Purple%20Flashlight"))()
 end)
 
+local creds = window:Tab("100波之后",'6035145364')
+
+local a = creds:section("100 Wave Later",true)
+
+a:Button("Core-X",function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/Core-X-m3lm/100WavesLater/refs/heads/main/Script.lua"))()
+end)
+
+a:Button("Promoted",function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/wendigo5414-cmyk/promotedscripts/main/SurviveWaveZ.lua"))()
+end)
+
+a:Button("WaveLater",function()
+(loadstring or load)(game:HttpGet("https://raw.githubusercontent.com/tangxianchun/550fx/refs/heads/main/WavesLater_Auto.lua"))();
+end)
+
 local creds = window:Tab("剥皮土豆",'6035145364')
 
 local a = creds:section("Peel THE Potato 🥔",true)
