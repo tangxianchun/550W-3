@@ -433,7 +433,7 @@ end)
 local creds = window:Tab("通用",'6035145364')
 
 
-local tool = creds:section("『通用』",false)
+local tool = creds:section("『通用』",true)
 
 tool:Button("Stepshop",function()
 loadstring(Game:HttpGet("https://bit.ly/Stepshop"))("StepLT2")
@@ -1267,6 +1267,10 @@ end)
 
 a:Button("WaveLater",function()
 (loadstring or load)(game:HttpGet("https://raw.githubusercontent.com/tangxianchun/550fx/refs/heads/main/WavesLater_Auto.lua"))();
+end)
+
+a:Button("CURRENT",function()
+loadstring(game:HttpGet("https://scriptblox.com/raw/100-Waves-Later-INFINITE-CURRENCY-Signal-Hub-134975"))()
 end)
 
 local creds = window:Tab("剥皮土豆",'6035145364')
