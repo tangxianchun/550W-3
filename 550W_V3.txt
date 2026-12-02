@@ -1253,14 +1253,6 @@ tool:Button("紫色手电筒买东西时使用",function()
        loadstring(game:HttpGet("https://raw.githubusercontent.com/K0t1n/Public/main/Purple%20Flashlight"))()
 end)
 
-local creds = window:Tab("犯罪模拟器",'6035145364')
-
-local a = creds:section("Criminal Simulator",true)
-
-a:Button("Woiikau",function()
-loadstring(game:HttpGet("https://raw.githubusercontent.com/WoiiKau/V1-keyless/refs/heads/main/CriminalSimulators"))()
-end)
-
 local creds = window:Tab("100波之后",'6035145364')
 
 local a = creds:section("100 Wave Later",true)
