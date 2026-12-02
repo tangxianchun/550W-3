@@ -22,7 +22,7 @@ bin:Label("当前版本：V3.5.0 公开白名单测试版")
 
 bin:Label("更新日志：")
 
-bin:Label("犯罪模拟器｜4-26")
+bin:Label("Galactic中心｜4-26")
 
 bin:Label("欢迎您，亲爱的"..game.Players.LocalPlayer.Name.. "")
     
@@ -1253,14 +1253,6 @@ tool:Button("紫色手电筒买东西时使用",function()
        loadstring(game:HttpGet("https://raw.githubusercontent.com/K0t1n/Public/main/Purple%20Flashlight"))()
 end)
 
-local creds = window:Tab("犯罪模拟器",'6035145364')
-
-local a = creds:section("Criminal Simulator",true)
-
-a:Button("Woiikau",function()
-loadstring(game:HttpGet("https://raw.githubusercontent.com/WoiiKau/V1-keyless/refs/heads/main/CriminalSimulators"))()
-end)
-
 local creds = window:Tab("100波之后",'6035145364')
 
 local a = creds:section("100 Wave Later",true)
@@ -1279,6 +1271,14 @@ end)
 
 a:Button("CURRENT",function()
 loadstring(game:HttpGet("https://scriptblox.com/raw/100-Waves-Later-INFINITE-CURRENCY-Signal-Hub-134975"))()
+end)
+
+local creds = window:Tab("犯罪模拟器",'6035145364')
+
+local a = creds:section("Criminal Simulator",true)
+
+a:Button("Woiikau",function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/WoiiKau/V1-keyless/refs/heads/main/CriminalSimulators"))()
 end)
 
 local creds = window:Tab("剥皮土豆",'6035145364')
