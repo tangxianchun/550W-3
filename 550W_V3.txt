@@ -1257,7 +1257,7 @@ local creds = window:Tab("犯罪模拟器",'6035145364')
 
 local a = creds:section("Criminal Simulator",true)
 
-a:Button("Woii",function()
+a:Button("Woiikau",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/WoiiKau/V1-keyless/refs/heads/main/CriminalSimulators"))()
 end)
 
