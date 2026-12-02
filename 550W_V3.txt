@@ -1273,14 +1273,6 @@ a:Button("CURRENT",function()
 loadstring(game:HttpGet("https://scriptblox.com/raw/100-Waves-Later-INFINITE-CURRENCY-Signal-Hub-134975"))()
 end)
 
-local creds = window:Tab("犯罪模拟器",'6035145364')
-
-local a = creds:section("Criminal Simulator",true)
-
-a:Button("Woiikau",function()
-loadstring(game:HttpGet("https://raw.githubusercontent.com/WoiiKau/V1-keyless/refs/heads/main/CriminalSimulators"))()
-end)
-
 local creds = window:Tab("剥皮土豆",'6035145364')
 
 local a = creds:section("Peel THE Potato 🥔",true)
