@@ -971,68 +971,63 @@ tool:Button("脚本大中心",function()
 end)
 
 
-local creds = window:Tab("掰手腕",'6035145364')
+local creds = window:Tab("更多游戏",'6035145364')
 
+local iivv = creds:section("掰手腕脚本",false)
 
-local tool = creds:section("「脚本」[✝]",true)
-
-tool:Button("掰手腕模拟器『需密钥』",function()
+iivv:Button("掰手腕模拟器『需密钥』",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/LOLking123456/wrestle2/main/armsim"))()
 end)
 
-tool:Button("掰手腕模拟器『需密钥』3",function()
+iivv:Button("掰手腕模拟器『需密钥』3",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Kenniel123/Arm-Wrestle-Simulator-Script/main/Arm-Wrestle-Simulator-Script",true))();
 end)
 
+local iivv = creds:section("Doors",false)
 
-local creds = window:Tab("DOORS[✝]",'6035145364')
-
-
-local tool = creds:section("「脚本」[✝]",false)
-
-tool:Button("Rafanchik123",function()
+iivv:Button("Rafanchik123",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Rafanchik123/script/main/doors224"))()
 end)
 
-tool:Button("Kinghub",function()
+iivv:Button("Kinghub",function()
 loadstring(game:HttpGet("https://rawscripts.net/raw/DOORS-Kinghub-12322"))()
 end)
 
-tool:Button("lolhax-pc-only",function()
+iivv:Button("lolhax-pc-only",function()
 loadstring(game:HttpGet("https://rawscripts.net/raw/DOORS-lolhax-pc-only-12189"))()
 end)
 
-tool:Button("BlueRed-HubV10-BEST-HUB",function()
+iivv:Button("BlueRed-HubV10-BEST-HUB",function()
 loadstring(game:HttpGet("https://rawscripts.net/raw/Universal-Script-BlueRed-HubV10-BEST-HUB-12161"))()
 end)
 
-tool:Button("PL-SH-ON-TOP-SEMI-UNIVERSAL",function()
+iivv:Button("PL-SH-ON-TOP-SEMI-UNIVERSAL",function()
 loadstring(game:HttpGet("https://rawscripts.net/raw/Universal-Script-PL-SH-ON-TOP-SEMI-UNIVERSAL-12153"))()
 end)
 
-tool:Button("EPIC-MODE-ENDLESS-DOORS-stupid",function()
+iivv:Button("EPIC-MODE-ENDLESS-DOORS-stupid",function()
 loadstring(game:HttpGet("https://rawscripts.net/raw/EPIC-MODE-ENDLESS-DOORS-stupid-script-12153"))()
 end)
 
-tool:Button("Finish",function()
+iivv:Button("Finish",function()
 loadstring(game:HttpGet("https://rawscripts.net/raw/DOORS-Auto-Finish-11507"))()
 end)
 
-tool:Button("FFJ",function()
+iivv:Button("FFJ",function()
 loadstring(game:HttpGet("https://rawscripts.net/raw/DOORS-FFJ-Hub-11365"))()
 end)
 
-tool:Button("content",function()
+iivv:Button("content",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/scriptpastebin/raw/main/Doors"))()
 end)
 
-tool:Button("最强•中文版",function()
+iivv:Button("最强•中文版",function()
 --[[Doors Blackking And BobHub脚本汉化]]
 
 loadstring(game:HttpGet("\104\116\116\112\115\58\47\47\112\97\115\116\101\98\105\110\46\99\111\109\47\114\97\119\47\54\53\84\119\84\56\106\97"))()
 end)
 
-tool:Button("Doors-Keone",function()
+iivv:Button("Doors-Keone",function()
 --DoorsLean By Weed#4676
 --Other Scripts/Premium Scripts 3 in one on:
 --https://www.buymeacoffee.com/candys
@@ -1041,158 +1036,158 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/KeoneGithub/KeoneGith
 
 end)
 
-tool:Button("Doors-Hack",function()
+iivv:Button("Doors-Hack",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/MrNeRD0/Doors-Hack/main/NeRDV3.5_New.lua"))()
 end)
 
-tool:Button("GODMODE",function()
+iivv:Button("GODMODE",function()
         --UNIVERSAL SOUL OPS GODMODE
 
 getgenv().GodMode = true
 loadstring(game:HttpGet("https://nekaiscripts.tk/scripts/UniversalSoulOpsGodMode.lua",true))()
 end)
 
-tool:Button("MSDoors",function()
+iivv:Button("MSDoors",function()
 loadstring(game:HttpGet('https://raw.githubusercontent.com/mstudio45/MSDOORS/7bd97c2d956a775d683c2d7973d79715b30998ea/MSDOORS/Moonsec.lua'))()
 end)
 
-tool:Button("最强",function()
+iivv:Button("最强",function()
         loadstring(game:HttpGet('https://pastebin.com/raw/R8QMbhzv'))()
 end)
 
-tool:Button("微山2.3.2",function()
+iivv:Button("微山2.3.2",function()
         --微山doors 2.3.2(愚人节快乐)
 loadstring(game:HttpGet("\104\116\116\112\115\58\47\47\112\97\115\116\101\98\105\110\46\99\111\109\47\114\97\119\47\117\72\72\112\56\102\122\83"))()
 end)
 
-tool:Button("POOPDOORS",function()
+iivv:Button("POOPDOORS",function()
      loadstring(game:HttpGet('https://raw.githubusercontent.com/zoophiliaphobic/POOPDOORS/main/script.lua'))()
 end)
 
-tool:Button("青蛙🐸doors", function()
+iivv:Button("青蛙🐸doors", function()
     loadstring(game:HttpGet('https://raw.githubusercontent.com/hshjshdj/hshjshdj/main/IOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOIIOI'))()
 end)
 
-tool:Button("Darkrai Doors",function()
+iivv:Button("Darkrai Doors",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/GamingScripter/Darkrai-X/main/Games/Doors"))()
 end)
 
-local tool = creds:section("「功能」[✝]",false)
+iivv:Label("功能")
 
-tool:Button("上帝模式",function()
+iivv:Button("上帝模式",function()
 local link = "https://raw.githubusercontent.com/tangxianchun/550fx/main/doors_shangdi.lua"
 loadstring(game:HttpGet(link))()
 end)
 
-tool:Button("支线任务:拯救耶稣", function()
+iivv:Button("支线任务:拯救耶稣", function()
 loadstring(game:HttpGet(('https://pastebin.com/raw/WsEia2W0')))()
 end)
 
-tool:Button("seek戴上帽子", function()
+iivv:Button("seek戴上帽子", function()
 loadstring(game:HttpGet(('https://rentry.co/HUASEEK/raw')))()
 end)
 
-tool:Button("步枪", function()
+iivv:Button("步枪", function()
 loadstring(game:HttpGet(('https://rentry.co/HUAGUN/raw')))()
 end)
 
-tool:Button("宙斯雷电",function()
+iivv:Button("宙斯雷电",function()
      loadstring(game:HttpGet("https://raw.githubusercontent.com/K0t1n/Public/main/Zeus%20Lightning.lua"))()
 end)
 
-tool:Button("seek枪",function()
+iivv:Button("seek枪",function()
      loadstring(game:HttpGet("https://raw.githubusercontent.com/persopoiu/scripts/main/seekgun.lua"))()
 end)
 
-tool:Button("自动过A1000", function()
+iivv:Button("自动过A1000", function()
     loadstring(game:HttpGet('http://project.webcats.cn/bx/41981/6323'))()
 end)
 
-tool:Button("低拉回穿墙", function()
+iivv:Button("低拉回穿墙", function()
     loadstring(game:HttpGet("https://github.com/DXuwu/OK/raw/main/clip"))()
 end)
 
-tool:Button("不可能模式", function()
+iivv:Button("不可能模式", function()
     loadstring(game:HttpGet('https://raw.githubusercontent.com/Ukazix/impossible-mode/main/Protected_79.lua.txt'))()
 end)
 
-tool:Button("喷火枪",function()
+iivv:Button("喷火枪",function()
      loadstring(game:HttpGet("https://raw.githubusercontent.com/K0t1n/Public/main/Flamethrower"))()
 end)
 
-tool:Button("让大厅成为快餐店",function()
+iivv:Button("让大厅成为快餐店",function()
      loadstring(game:HttpGet("https://raw.githubusercontent.com/K0t1n/Public/main/MCDonalds"))()
 end)
 
-tool:Button("物品复制枪", function()
+iivv:Button("物品复制枪", function()
     loadstring(game:HttpGet("https://raw.githubusercontent.com/MrNeRD0/Doors-Hack/main/EverythingGunByNeRD.lua"))()
 end)
 
-tool:Button("物品大小控制枪", function()
+iivv:Button("物品大小控制枪", function()
     loadstring(game:HttpGet("https://raw.githubusercontent.com/MrNeRD0/Doors-Hack/main/SizeChangerByNerd.lua"))()
 end)
 
-tool:Button("手持臭猫", function()
+iivv:Button("手持臭猫", function()
     loadstring(game:HttpGet("https://raw.githubusercontent.com/K0t1n/Public/main/Maxwell%20Plushie"))()
 end)
 
-tool:Button("魔法书", function()
+iivv:Button("魔法书", function()
     loadstring(game:HttpGet("https://raw.githubusercontent.com/K0t1n/Public/main/Magic%20Book"))()
 end)
 
-tool:Button("速通", function()
+iivv:Button("速通", function()
     loadstring(game:HttpGet('https://raw.githubusercontent.com/MuhXd/DoorSuff/main/DoorsModes/DoorSpeedRun%20Mode'))()
 end)
 
-tool:Button("磁铁", function()
+iivv:Button("磁铁", function()
     loadstring(game:HttpGet("https://raw.githubusercontent.com/MrNeRD0/Doors-Hack/main/MagnetByNerd.lua"))()
 end)
 
-tool:Button("火箭筒",function()
+iivv:Button("火箭筒",function()
      loadstring(game:HttpGet("https://raw.githubusercontent.com/persopoiu/scripts/main/RocketLauncher/script.lua"))()
 end)
 
-tool:Button("一个企鹅",function()
+iivv:Button("一个企鹅",function()
      loadstring(game:HttpGet("https://raw.githubusercontent.com/K0t1n/Public/main/PenguinManiack%20Plushie"))()
 end)
 
-tool:Button("夜视仪", function()
+iivv:Button("夜视仪", function()
  _G.OnShop = trueloadstring(game:HttpGet('https://raw.githubusercontent.com/DeividComSono/Scripts/main/Scanner.lua'))()
 end)
 
-tool:Button("枪［大人时代变了］", function()
+iivv:Button("枪［大人时代变了］", function()
     loadstring(game:HttpGet("https://raw.githubusercontent.com/persopoiu/scripts/main/seekgun.lua"))()
 end)
 
-tool:Button("刷怪菜单",function()
+iivv:Button("刷怪菜单",function()
     loadstring(game:HttpGet("https://raw.githubusercontent.com/cbhlyy/lyycbh/main/shuaguai"))()
  end)
 
-tool:Button("十字架封印一切[键盘Q]",function()
+iivv:Button("十字架封印一切[键盘Q]",function()
 loadstring(game:HttpGet('https://raw.githubusercontent.com/PenguinManiack/Crucifix/main/Crucifix.lua'))()
 end)
 
-tool:Button("耶稣十字架",function()
+iivv:Button("耶稣十字架",function()
     loadstring(game:HttpGet("https://raw.githubusercontent.com/cbhlyy/lyycbh/main/shizi2"))()
   end)
 
-tool:Button("紫光十字架",function()
+iivv:Button("紫光十字架",function()
     loadstring(game:HttpGet("https://raw.githubusercontent.com/cbhlyy/lyycbh/main/shizi3"))()
   end)
 
-tool:Button("万圣节十字架",function()
+iivv:Button("万圣节十字架",function()
     loadstring(game:HttpGet("https://raw.githubusercontent.com/cbhlyy/lyycbh/main/shizi4"))()
   end)
 
-tool:Button("普通十字架",function()
+iivv:Button("普通十字架",function()
     loadstring(game:HttpGet("https://raw.githubusercontent.com/cbhlyy/lyycbh/main/shizizhen"))()
   end)
   
-tool:Button("穿墙",function()
+iivv:Button("穿墙",function()
         loadstring(game:HttpGet("https://github.com/DXuwu/OK/raw/main/clip"))()
 end)
 
-tool:Button("控制",function(state)
+iivv:Button("控制",function(state)
 		if state then
 		    game.Lighting.Ambient = Color3.new(1, 1, 1)
 		else
@@ -1200,15 +1195,15 @@ tool:Button("控制",function(state)
 		end
 end)
 
-tool:Button("手电筒",function()
+iivv:Button("手电筒",function()
         loadstring(game:HttpGet("https://raw.githubusercontent.com/K0t1n/Public/main/Normal%20Flashlight"))()
 end)
 
-tool:Button("神圣炸弹",function()
+iivv:Button("神圣炸弹",function()
         loadstring(game:HttpGet("https://raw.githubusercontent.com/MrNeRD0/Doors-Hack/main/HolyGrenadeByNerd.lua"))()
 end)
 
-tool:Button("十字架封印一切按q使用",function()
+iivv:Button("十字架封印一切按q使用",function()
         _G.Uses = 10000
 _G.Range = 999
 _G.OnAnything = true
@@ -1216,179 +1211,175 @@ _G.Fail = false
 loadstring(game:HttpGet('https://raw.githubusercontent.com/PenguinManiack/Crucifix/main/Crucifix.lua'))()
 end)
 
-tool:Button("A-3000",function()
+iivv:Button("A-3000",function()
         	      		      		
 _G.OnShop = true
 
 loadstring(game:HttpGet('https://raw.githubusercontent.com/DeividComSono/Scripts/main/Scanner.lua'))()
 end)
 
-tool:Button("A-3000备用",function()
+iivv:Button("A-3000备用",function()
         _G.UpdateStars = false -- stars disappear after picking up a book/breaker pole | false: a little lag
 
     loadstring(game:HttpGet('https://raw.githubusercontent.com/DeividComSono/Scripts/main/Scanner.lua'))()
 end)
 
-tool:Button("飞行",function()
+iivv:Button("飞行",function()
         loadstring(game:HttpGet("https://pastebin.com/raw/gqv7PXAa"))()
 end)
 
-tool:Button("键盘",function()
+iivv:Button("键盘",function()
         loadstring(game:HttpGet("https://raw.githubusercontent.com/advxzivhsjjdhxhsidifvsh/mobkeyboard/main/main.txt", true))()
 end)
 
-tool:Button("吸铁石",function()
+iivv:Button("吸铁石",function()
         loadstring(game:HttpGet("https://raw.githubusercontent.com/MrNeRD0/Doors-Hack/main/MagnetByNerd.lua"))()
 end)
 
-tool:Button("剪刀",function()
+iivv:Button("剪刀",function()
         loadstring(game:HttpGet("https://raw.githubusercontent.com/MrNeRD0/Doors-Hack/main/shears_done.lua"))()
 end)
 
-tool:Button("激光枪",function()
+iivv:Button("激光枪",function()
         loadstring(game:HttpGet("https://raw.githubusercontent.com/K0t1n/Public/main/Laser%20Gun"))()
 end)
 
-tool:Button("紫色手电筒买东西时使用",function()
+iivv:Button("紫色手电筒买东西时使用",function()
        loadstring(game:HttpGet("https://raw.githubusercontent.com/K0t1n/Public/main/Purple%20Flashlight"))()
 end)
 
-local creds = window:Tab("100波之后",'6035145364')
+local iivv = creds:section("犯罪模拟器",false)
 
-local a = creds:section("100 Wave Later",true)
+iivv:Label("Criminal Simulator")
 
-a:Button("Core-X",function()
-loadstring(game:HttpGet("https://raw.githubusercontent.com/Core-X-m3lm/100WavesLater/refs/heads/main/Script.lua"))()
-end)
-
-a:Button("Promoted",function()
-loadstring(game:HttpGet("https://raw.githubusercontent.com/wendigo5414-cmyk/promotedscripts/main/SurviveWaveZ.lua"))()
-end)
-
-a:Button("WaveLater",function()
-(loadstring or load)(game:HttpGet("https://raw.githubusercontent.com/tangxianchun/550fx/refs/heads/main/WavesLater_Auto.lua"))();
-end)
-
-a:Button("CURRENT",function()
-loadstring(game:HttpGet("https://scriptblox.com/raw/100-Waves-Later-INFINITE-CURRENCY-Signal-Hub-134975"))()
-end)
-
-local creds = window:Tab("犯罪模拟器",'6035145364')
-
-local a = creds:section("Criminal Simulator",true)
-
-a:Button("Woiikau",function()
+iivv:Button("Woii",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/WoiiKau/V1-keyless/refs/heads/main/CriminalSimulators"))()
 end)
 
-local creds = window:Tab("剥皮土豆",'6035145364')
+local iivv = creds:section("100波之后",false)
 
-local a = creds:section("Peel THE Potato 🥔",true)
+iivv:Label("100 Wave Later")
 
-a:Button("dark",function()
+iivv:Button("Core-X",function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/Core-X-m3lm/100WavesLater/refs/heads/main/Script.lua"))()
+end)
+
+iivv:Button("Promoted",function()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/wendigo5414-cmyk/promotedscripts/main/SurviveWaveZ.lua"))()
+end)
+
+iivv:Button("WaveLater",function()
+(loadstring or load)(game:HttpGet("https://raw.githubusercontent.com/tangxianchun/550fx/refs/heads/main/WavesLater_Auto.lua"))();
+end)
+
+iivv:Button("CURRENT",function()
+loadstring(game:HttpGet("https://scriptblox.com/raw/100-Waves-Later-INFINITE-CURRENCY-Signal-Hub-134975"))()
+end)
+
+local iivv = creds:section("剥皮土豆 🥔",false)
+
+iivv:Label("Peel THE Potato🥔")
+
+iivv:Button("dark",function()
 loadstring(game:HttpGet("https://darkspawnerscript.com/scripts/peel-the-potato.lua"))()
 end)
 
-local creds = window:Tab("清除虫子",'6035145364')
+local iivv = creds:section("清除虫子",false)
 
-local a = creds:section("Clean The Bugs 🐜",true)
+iivv:Label("Clean The Bugs🐜")
 
-a:Button("universal",function()
+iivv:Button("universal",function()
 loadstring(game:HttpGet("https://examples-hello-worldd.olly1483.deno.net/free?game=universal"))()
 end)
 
-local creds = window:Tab("汉堡",'6035145364')
+local iivv = creds:section("汉堡🍔",false)
 
-local a = creds:section("Burgerz",true)
+iivv:Label("Burgerz")
 
-a:Button("alisonburgerz",function()
+iivv:Button("alisonburgerz",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/keeloby/-/refs/heads/main/alisonburgerz"))()
 end)
 
-local creds = window:Tab("僵尸竞技场",'6035145364')
+local iivv = creds:section("僵尸竞技场",false)
 
-local a = creds:section("Zombie Arena",true)
+iivv:Label("Zombie Arena")
 
-a:Button("Foxname",function()
+iivv:Button("Foxname",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/caomod2077/Script/refs/heads/main/Foxname_SZA.lua"))()
 end)
 
-local creds = window:Tab("清理所有的树叶",'6035145364')
+local iivv = creds:section("清理所有的树叶",false)
 
-local a = creds:section("Clear all the leaves",true)
+iivv:Label("Clear all the leaves")
 
-a:Button("potato",function()
+iivv:Button("potato",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/potatohub67/potatoscripts/refs/heads/main/cleanleafes.lua"))()
 end)
 
-local creds = window:Tab("花园清洁工进化",'6035145364')
+local iivv = creds:section("花园清洁工进化",false)
 
-local a = creds:section("Garden cleaner evolution",true)
+iivv:Label("Garden Cleaner evolution")
 
-a:Button("Bac0nHck✅",function()
+iivv:Button("Bac0nHck✅",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Bac0nHck/Scripts/refs/heads/main/GardenCleanerEvolution.lua"))()
 -- [[ More scripts: https://t.me/KREVETKASCRIPTS ]]
 end)
 
-local creds = window:Tab("森林中99夜",'6035145364')
+local iivv = creds:section("森林中99夜",false)
 
-local a = creds:section("『 99 Nights in the Forest』",true)
+iivv:Label("99 Nights in the Forest")
 
-a:Label("打不开用游帮帮加速器")
+iivv:Label("打不开用游帮帮加速器")
 
-a:Button("Galactic✅",function()
+iivv:Button("Galactic✅",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/GalacticScripts/Galactic-Hub/refs/heads/main/WindUI"))()
 end)
 
-a:Button("voidware✅",function()
+iivv:Button("voidware✅",function()
 loadstring(game:HttpGet("https://rawscripts.net/raw/99-Nights-in-the-Forest-SNOW-BIOME-KEYLESS-BEST-99-NIGHTS-IN-THE-FOREST-SCRIPT-VOIDWARE-47274"))()
 end)
 
-a:Button("wilonity❌",function()
+iivv:Button("wilonity❌",function()
 loadstring(game:HttpGet("https://wilonity.xyz/script-hub.lua"))()
 end)
 
-a:Button("H4xScripts✅『key』",function()
+iivv:Button("H4xScripts✅『key』",function()
 loadstring(game:HttpGet("https://H4xScripts.xyz/loader"))()
 end)
 
-a:Button("FoxnameHub✅",function()
+iivv:Button("FoxnameHub✅",function()
 (loadstring or load)(game:HttpGet("https://raw.githubusercontent.com/caomod2077/Script/refs/heads/main/FoxnameHub.lua"))();
 end)
 
-a:Button("moondiety✅『key』",function()
+iivv:Button("moondiety✅『key』",function()
 loadstring(game:HttpGet("https://moondiety.com/loader"))()
 end)
 
-a:Button("Kurd❌",function()
+iivv:Button("Kurd❌",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Ninja10908/S4/refs/heads/main/Kurdhub"))()
 end)
 
-a:Button("luarmor❌",function()
+iivv:Button("luarmor❌",function()
 (loadstring or load)(game:HttpGet("https://api.luarmor.net/files/v3/loaders/c27892d6692ba09d991c09dc9d5ceae1.lua"))();
 end)
 
-a:Button("hosting✅",function()
+iivv:Button("hosting✅",function()
 loadstring(game:HttpGet("http://prem-eu2.bot-hosting.net:21951/load?script=loader"))()
 end)
 
-local creds = window:Tab("⚡️ +1 speed keyboard escape",'6035145364')
+local iivv = creds:section("⚡️ +1 speed keyboard escape",false)
 
-local a = creds:section("『 ⚡️ +1 speed keyboard escape』",true)
-
-a:Button("Galactic",function()
+iivv:Button("Galactic",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/GalacticScripts/Galactic-Hub/refs/heads/main/WindUI"))()
 end)
 
-a:Button("⚡️ +1 speed keyboard escape/需密钥",function()
+iivv:Button("⚡️ +1 speed keyboard escape/需密钥",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Lilwero20/KatoHub/refs/heads/main/KatoHub"))()
 end)
 
-local creds = window:Tab("taxi boss",'6035145364')
+local iivv = creds:section("taxi boss ❌",false)
 
-local a = creds:section("『 taxi boss ❌』",false)
-
-a:Button("刷钱，卡的时候容易刷不了，重进就行❌",function()
+iivv:Button("刷钱，卡的时候容易刷不了，重进就行（会被服务器封禁）❌",function()
 local notifications = loadstring(game:HttpGet(("https://raw.githubusercontent.com/AbstractPoo/Main/main/Notifications.lua"), true))()
 notifications:notify{
             Title = "星月交辉",
@@ -1407,171 +1398,152 @@ local link = "https://raw.githubusercontent.com/tangxianchun/xingyue-Hub/refs/he
 loadstring(game:HttpGet(link))()
 end)
 
-local creds = window:Tab("火箭模拟发射器",'6035145364')
+local iivv = creds:section("火箭模拟发射器 ✅",false)
 
-local a = creds:section("『 火箭模拟发射器 ✅』",true)
-
-a:Toggle("自动收集燃料","",false,function(state)
+iivv:Toggle("自动收集燃料","",false,function(state)
 isFuelScoopEnabled = state
 end)
 
-a:Button("登上火箭",function()
+iivv:Button("登上火箭",function()
 game:GetService("ReplicatedStorage"):WaitForChild("BoardRocket"):FireServer()
 end)
 
-a:Button("将玩家从所有者座位移除",function()
+iivv:Button("将玩家从所有者座位移除",function()
 game:GetService("ReplicatedStorage"):WaitForChild("RemovePlayer"):FireServer()
 end)
 
-a:Button("发射台岛", function()
+iivv:Button("发射台岛", function()
     	game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-123.15931701660156, 2.7371432781219482, 3.491959810256958)
 end)
 
-a:Button("白云岛", function()
+iivv:Button("白云岛", function()
     	game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-76.13252258300781, 170.55825805664062, -60.4516716003418)
 end)
 
-a:Button("浮漂岛", function()
+iivv:Button("浮漂岛", function()
     	game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-66.51714324951172, 720.4866333007812, -5.391753196716309)
 end)
 
-a:Button("卫星岛", function()
+iivv:Button("卫星岛", function()
     	game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-34.2462043762207, 1429.4990234375, 1.3739361763000488)
 end)
 
-a:Button("蜜蜂迷宫岛", function()
+iivv:Button("蜜蜂迷宫岛", function()
     	game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(6.5361199378967285, 3131.249267578125, -29.759048461914062)
 end)
 
-a:Button("月球人救援", function()
+iivv:Button("月球人救援", function()
     	game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-7.212917804718018, 5016.341796875, -19.815933227539062)
 end)
 
-a:Button("暗物质岛", function()
+iivv:Button("暗物质岛", function()
     	game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(68.43186950683594, 6851.94091796875, 7.890637397766113)
 end)
 
-a:Button("太空岩石岛", function()
+iivv:Button("太空岩石岛", function()
     	game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(49.92888641357422, 8942.955078125, 8.674375534057617)
 end)
 
-a:Button("零号火星岛", function()
+iivv:Button("零号火星岛", function()
     	game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(54.44503402709961, 11270.0927734375, -1.273137092590332)
 end)
 
-a:Button("太空水晶小行星岛", function()
+iivv:Button("太空水晶小行星岛", function()
     	game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-11.579089164733887, 15295.6318359375, -27.54974365234375)
 end)
 
-a:Button("月球浆果岛", function()
+iivv:Button("月球浆果岛", function()
     	game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-14.601255416870117, 18410.9609375, 0.9418511986732483)
 end)
 
-a:Button("铺路石岛", function()
+iivv:Button("铺路石岛", function()
     	game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-3.272758960723877, 22539.494140625, 63.283935546875)
 end)
 
-a:Button("流星岛", function()
+iivv:Button("流星岛", function()
     	game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-45.515689849853516, 27961.560546875, -7.358333110809326)
 end)
 
-a:Button("升级岛", function()
+iivv:Button("升级岛", function()
     	game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-2.7595248222351074, 33959.98828125, 53.93095397949219)
 end)
 
+local iivv = creds:section("柔术无限",false)
 
-local creds = window:Tab("柔术无限",'6035145364')
+iivv:Label("⚔️Jujutsu Infinite")
 
-
-local a = creds:section("『⚔ Jujutsu Infinite ✅』",true)
-
-a:Button("rs无限",function()
+iivv:Button("rs无限",function()
 --[[柔术无限]]
 loadstring(game:HttpGet("https://snippet.host/eaigoc/raw"))()
 end)
 
+local iivv = creds:section("钓鱼🎣",false)
 
-local creds = window:Tab("钓鱼",'6035145364')
+iivv:Label("fish")
 
-
-local a = creds:section("『⚔ fish ✅』",true)
-
-a:Button("speed-Hub-X ✅",function()
+iivv:Button("speed-Hub-X ✅",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/AhmadV99/Speed-Hub-X/main/Speed%20Hub%20X.lua", true))()
 end)
 
+local iivv = creds:section("新谋杀之谜2",false)
 
-local creds = window:Tab("新谋杀之谜2",'6035145364')
+iivv:Label("New Murder Mystery 2")
 
-
-local a = creds:section("『⚔ New Murder Mystery 2 ✅』",true)
-
-a:Button("NEXUS ✅",function()
+iivv:Button("NEXUS ✅",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/13B8B/NEXUS/main/loadstring"))()
 end)
 
+local iivv = creds:section("动漫战士模拟器",false)
 
-local creds = window:Tab("动漫战士模拟器",'6035145364')
+iivv:Label("Ainme Fighters Simulator")
 
-
-local a = creds:section("『⚔️ Anime Fighters Simulator ✅』",true)
-
-a:Button("azHjbL1y ✅",function()
+iivv:Button("azHjbL1y ✅",function()
 loadstring(game:HttpGet(("https://pastebin.com/raw/azHjbL1y")))()
 end)
 
+local iivv = creds:section("法师🧙🏻大亨",false)
 
-local creds = window:Tab("法师大亨",'6035145364')
+iivv:Label("Mage Tycoon")
 
-
-local a = creds:section("『Mage Tycoon ✅』",true)
-
-a:Button("wheathub ✅",function()
+iivv:Button("wheathub ✅",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/MaGiXxScripter0/wheathub/main/main.lua"))()
 end)
 
-local creds = window:Tab("汽车经销商大亨",'6035145364')
+local iivv = creds:section("汽车🚘经销商大亨",false)
 
+iivv:Label("Car Dealership Tycoon 🚗")
 
-local a = creds:section("『🚗Car Dealership Tycoon ✅』",true)
-
-a:Button("vercel ✅",function()
+iivv:Button("vercel ✅",function()
 loadstring(game:HttpGet("https://astronomic.vercel.app"))()
 end)
 
-a:Button("weinz",function()
+iivv:Button("weinz",function()
 loadstring(game:HttpGet('https://raw.githubusercontent.com/weiny-ez/Weinz_Car-Dealership/main/weinz_cars.lua'))()
 end)
 
+local iivv = creds:section("国王👑的遗产",false)
 
-local creds = window:Tab("国王的遗产",'6035145364')
+iivv:Label("KING LEGACY")
 
-
-local a = creds:section("『KING LEGACY ✅』",true)
-
-a:Button("rblxhub",function()
+iivv:Button("rblxhub",function()
 loadstring(game:HttpGet(("https://raw.githubusercontent.com/rblxscriptsnet/unfair/main/rblxhub.lua"),true))()
 end)
 
-a:Button("Adel-Hub",function()
+iivv:Button("Adel-Hub",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/AdelOnTheTop/Adel-Hub/main/Main.lua"))()
 end)
 
-a:Button("btteam",function()
+iivv:Button("btteam",function()
 loadstring(game:HttpGet("https://btteam.net/scripts-auth/", true))()
 end)
 
-a:Button("Hyper ✅",function()
+iivv:Button("Hyper ✅",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/DookDekDEE/Hyper/main/script.lua"))()
 end)
 
+local iivv = creds:section("后室赛跑",false)
 
-local creds = window:Tab("后室赛跑",'6035145364')
-
-
-local a = creds:section("『后室赛跑 ✅』",true)
-
-a:Button("原地金钱 ✅",function()
+iivv:Button("原地金钱 ✅",function()
 --后室赛跑
 local plr = game.Players.LocalPlayer.Character.Head
 
@@ -1585,148 +1557,121 @@ while true do
 end
 end)
 
+local iivv = creds:section("金钱💰大亨",false)
 
-local creds = window:Tab("金钱大亨",'6035145364')
+iivv:Label("Money Tycoon")
 
-
-local a = creds:section("『Money tycoon ✅』",true)
-
-a:Button("Destiny ✅",function()
+iivv:Button("Destiny ✅",function()
 --金钱大亨
 loadstring(game:HttpGet("https://raw.githubusercontent.com/itsnoctural/Destiny/main/loader.lua"))()
 end)
 
+local iivv = creds:section("TycoonRNG",false)
 
-local creds = window:Tab("TycoonRNG",'6035145364')
-
-
-local a = creds:section("『TycoonRNG ✅』",true)
-
-a:Button("Tycoon20RNG ✅",function()
+iivv:Button("Tycoon20RNG ✅",function()
 --TycoonRNG
 loadstring(game:HttpGet("https://raw.githubusercontent.com/MadbukScripts/Scripts/main/Obfuscated%20Tycoon%20RNG.lua"))()
 end)
 
+local iivv = creds:section("Race Clicker",false)
 
-local creds = window:Tab("Race Clicker",'6035145364')
-
-
-local a = creds:section("『Race Clicker ✅』",true)
-
-a:Button("SmokeXClient ✅",function()
+iivv:Button("SmokeXClient ✅",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/xysimdev/SmokeXClient/main/Loader.lua", true))()
 end)
 
-a:Button("HecAyid9",function()
+iivv:Button("HecAyid9",function()
 loadstring(game:HttpGet('https://pastebin.com/raw/HecAyid9'))()
 end)
 
+local iivv = creds:section("起床战争",false)
 
-local creds = window:Tab("床战",'6035145364')
+iivv:Label("Bed Wars")
 
-
-local a = creds:section("『Bed Wars ✅』",true)
-
-a:Button("AlSploit ✅",function()
+iivv:Button("AlSploit ✅",function()
 loadstring(game:HttpGet("https://dpaste.com/CMGU6RSJW.txt"))()
 end)
 
-a:Button("sirapobsriumang",function()
+iivv:Button("sirapobsriumang",function()
 local link = "https://raw.githubusercontent.com/sirapobsriumang/Bedwars/main/Beta"
 loadstring(game:HttpGet(link))()
 end)
 
+local iivv = creds:section("龙族🐲竞赛",false)
 
-local creds = window:Tab("龙族竞赛",'6035145364')
+iivv:Label("Dragon Race")
 
-
-local a = creds:section("『Dragon Race  ✅』",true)
-
-a:Button("ToraIsMe ✅",function()
+iivv:Button("ToraIsMe ✅",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/ToraIsMe/ToraIsMe/main/0Dragon"))()
 end)
 
-a:Button("404",function()
+iivv:Button("404",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/alialii404/DragonRace/main/Tora", true))()
 end)
 
+local iivv = creds:section("方块比赛",false)
 
-local creds = window:Tab("方块比赛",'6035145364')
+iivv:Label("Block Race")
 
-
-local a = creds:section("『Block Race✅』",true)
-
-a:Button("ToraIsMe ✅",function()
+iivv:Button("ToraIsMe ✅",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/ToraIsMe/ToraIsMe/main/0blockrace"))()
 end)
 
+local iivv = creds:section("飞行比赛",false)
 
-local creds = window:Tab("飞行比赛",'6035145364')
+iivv:Label("Fly race")
 
-local a = creds:section("『fly race ✅』",true)
-
-a:Button("fly race ✅",function()
+iivv:Button("fly race ✅",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/NightCoded/script/main/fly-race.lua"))()
 end)
 
-a:Button("key:mTAgLLFQJazwRWGh",function()
+iivv:Button("key:mTAgLLFQJazwRWGh",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Amenteso/robloxscripts/main/Key.lua",true))()
 end)
 
+local iivv = creds:section("BROOKHAVEN ",false)
 
-local creds = window:Tab("BROOKHAVEN",'6035145364')
-
-
-local a = creds:section("『BROOKHAVEN ✅』",true)
-
-a:Button("REDzHUB ✅",function()
+iivv:Button("REDzHUB ✅",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/REDzHUB/REDzHUB/main/REDzHUB"))()
 end)
 
+local iivv = creds:section("收养我",false)
 
-local creds = window:Tab("收养我",'6035145364')
+iivv:Label("Adopt Me")
 
-
-local a = creds:section("『Adopt Me ✅』",true)
-
-a:Button("Pa1nx",function()
+iivv:Button("Pa1nx",function()
 local link = "https://raw.githubusercontent.com/Pa1nx/RRCreations/main/AdoptMe"
 loadstring(game:HttpGet(link))()
 end)
 
-a:Button("rblxhub ✅",function()
+iivv:Button("rblxhub ✅",function()
 loadstring(game:HttpGet(('https://raw.githubusercontent.com/rblxscriptsnet/unfair/main/rblxhub.lua'),true))()
 end)
 
-a:Button("Ez",function()
+iivv:Button("Ez",function()
 loadstring(game:HttpGet(('https://raw.githubusercontent.com/debug420/Ez-Industries-Launcher-Data/master/Launcher.lua'),true))()
 end)
 
+local iivv = creds:section("战争大亨",false)
 
-local creds = window:Tab("战争大亨",'6035145364')
+iivv:Label("War Tycoon")
 
-
-local a = creds:section("『War Tycoon ✅』",true)
-
-a:Button("vercel ✅",function()
+iivv:Button("vercel ✅",function()
 loadstring(game:HttpGet('https://oopshub.vercel.app'))()
 end)
 
-a:Button("awkenchan",function()
+iivv:Button("awkenchan",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Awakenchan/Misc-Release/main/WarTycoon"))()
 end)
 
+local iivv = creds:section("战斗勇士",false)
 
-local creds = window:Tab("战斗勇士",'6035145364')
+iivv:Label("Combat Warriors")
 
-
-local tool = creds:section("『Combat Warriors ✅』",true)
-
-tool:Button("Project-Hook ✅",function()
+iivv:Button("Project-Hook ✅",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/SpiritXmas/Project-Hook/main/required.lua"))()
 end)
 
-tool:Button("verm ✅",function()
+iivv:Button("verm ✅",function()
 _G.killAuraEnabled = true
 _G.infiniteStamina = true
 _G.killAuraRange = 12 -- Max Magnitude (Range) you can go is 12
@@ -1734,156 +1679,132 @@ _G.killAuraRange = 12 -- Max Magnitude (Range) you can go is 12
 loadstring(game:HttpGet("https://raw.githubusercontent.com/samuelLovesPie/verm_releases/main/combat_warriors.lua", true))()
 end)
 
+local iivv = creds:section("evade",false)
 
-local creds = window:Tab("evade",'6035145364')
+iivv:Label("Evade")
 
-
-local tool = creds:section("『evade』",true)
-
-tool:Button("2frh8A2j",function()
+iivv:Button("2frh8A2j",function()
 loadstring(game:HttpGet("https://pastebin.com/raw/2frh8A2j"))()
 end)
 
-tool:Button("Ardrakhub-v7",function()
+iivv:Button("Ardrakhub-v7",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Hungtu2121/Ardrakhubv7/main/Evade"))()
 end)
 
-tool:Button("TbaoHub",function()
+iivv:Button("TbaoHub",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/tbao143/thaibao/main/TbaoHubEvade"))()
 end)
 
-tool:Button("masket",function()
+iivv:Button("masket",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Dc2-masket27727/Mobile-s-Hub/main/Main/Hydra/Evade.exe"))()
 end)
 
-tool:Button("Evade Script",function()
+iivv:Button("Evade Script",function()
 local link = "https://raw.githubusercontent.com/tangxianchun/550fx/main/EvadeScript.lua"
 loadstring(game:HttpGet(link))()
 end)
 
-tool:Button("evade",function()
+iivv:Button("evade",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/9Strew/roblox/main/gamescripts/evade.lua"))()
 end)
 
+local iivv = creds:section("宠物模拟器 99",false)
 
-local creds = window:Tab("宠物模拟器 99",'6035145364')
+iivv:Label("Pet Simulator 99")
 
-
-local tool = creds:section("『Pet Simulator 99』",true)
-
-tool:Button("woah",function()
+iivv:Button("woah",function()
 loadstring(game:HttpGet('https://raw.githubusercontent.com/fissurectomy/woah/main/ps99_stairway.lua'))()
 end)
 
-tool:Button("Exec",function()
+iivv:Button("Exec",function()
 loadstring(game:HttpGet("https://zaphub.xyz/Exec"))()
 end)
 
-tool:Button("RedzHub-2.0",function()
+iivv:Button("RedzHub-2.0",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/FreeeScript/RedzHub-2.0/main/Update"))()
 end)
 
+local iivv = creds:section("竞赛摩托车",false)
 
-local creds = window:Tab("竞赛摩托车脚本",'6035145364')
+iivv:Label("Race motorcycle")
 
-
-local tool = creds:section("「Race motorcycle Script」",true)
-
-tool:Button("Race motorcycle Script", function()
+iivv:Button("Race motorcycle Script", function()
 loadstring(game:HttpGet('https://raw.githubusercontent.com/ToraIsMe/ToraIsMe/main/0MotoRace'))()
 end)
 
+local iivv = creds:section("塔防模拟器",false)
 
-local creds = window:Tab("塔防模拟器",'6035145364')
+iivv:Label("Tower Defense Simulator")
 
-
-local tool = creds:section("「Tower Defense Simulator」",true)
-
-tool:Button("Tower Defense Simulator", function()
+iivv:Button("Tower Defense Simulator", function()
 loadstring(game:HttpGet('https://raw.githubusercontent.com/Nicuse/RobloxScripts/main/TowerDefenseSimulator.lua', true))()
 end)
 
+local iivv = creds:section("Break in 2",false)
 
-local creds = window:Tab("Break in 2",'6035145364')
+iivv:Label("Break in 2")
 
-
-local tool = creds:section("「脚本」",true)
-
-tool:Button("Break in 2", function()
+iivv:Button("Break in 2", function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/harlenscripts/HarlenHub/main/HarlenScripts"))()
 end)
 
+local iivv = creds:section("幸运方块战场",false)
 
-local creds = window:Tab("幸运方块战场",'6035145364')
+iivv:Label("LUCKY BLOCKS Battlegrounds")
 
-
-local tool = creds:section("『LUCKY BLOCKS Battlegrounds』",true)
-
-tool:Button("LUCKY BLOCKS Battlegrounds (需密钥)",function()
+iivv:Button("LUCKY BLOCKS Battlegrounds (需密钥)",function()
 loadstring(game:HttpGet(('https://raw.githubusercontent.com/zeuise0002/SSSWWW222/main/README.md'),true))()
 end)
 
-tool:Button("LUCKY BLOCKS Battlegrounds (无密钥)",function()
+iivv:Button("LUCKY BLOCKS Battlegrounds (无密钥)",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/harlenscripts/HarlenHub/main/HarlenScripts"))()
 end)
 
-tool:Button("5iREx",function()
+iivv:Button("5iREx",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/5iREx/script/main/bedwars"))()
 end)
 
+local iivv = creds:section("杀手与警长",false)
 
-local creds = window:Tab("杀手与警长",'6035145364')
-
-
-local tool = creds:section("『可能用不了』",true)
-
-tool:Button("杀手与警长",function()
+iivv:Button("杀手与警长",function()
 loadstring(game:HttpGet('https://raw.githubusercontent.com/woolips/tolis/main/77_7DBZZJU.lua'))()
 end)
 
-tool:Button("Bebo",function()
+iivv:Button("Bebo",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Bebo-Mods/BeboScripts/main/MurderersVsSheriffs.lua"))()
 end)
 
+local iivv = creds:section("僵尸🧟起义",false)
 
-local creds = window:Tab("僵尸起义",'6035145364')
+iivv:Label("Zombie Uprising")
 
-
-local a= creds:section("『Zombie Uprising』",true)
-
-a:Button("6Foot",function()
+iivv:Button("6Foot",function()
 loadstring(game:HttpGet("https://www.6footscripts.com/Scripts/6FootHub/Hub.lua"))()
 end)
 
-a:Button("V.G-Hub",function()
+iivv:Button("V.G-Hub",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/1201for/V.G-Hub/main/V.Ghub"))()
 end)
 
-a:Button("XenonLUA (key)",function()
+iivv:Button("XenonLUA (key)",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/XenonLUA/Xenon/main/Script/Zombie%20Up%20Rising.lua"))()
 end)
 
-a:Button("NexHub",function()
+iivv:Button("NexHub",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/CopyReal/NexHub/main/NexHubLoader", true))()
 end)
 
+local iivv = creds:section("僵尸攻击",false)
 
-local creds = window:Tab("僵尸攻击",'6035145364')
+iivv:Label("Zombie Attack")
 
-
-local tool = creds:section("『Zombie Attack』",true)
-
-tool:Button("rblxhub",function()
+iivv:Button("rblxhub",function()
 loadstring(game:HttpGet(("https://raw.githubusercontent.com/rblxscriptsnet/unfair/main/rblxhub.lua"),true))()
 end)
 
+local iivv = creds:section("Apeirophobia",false)
 
-local creds = window:Tab("Apeirophobia",'6035145364')
-
-
-local tool = creds:section("『可能用不了』",true)
-
-tool:Button("Apeirophobia",function()
+iivv:Button("Apeirophobia",function()
 --Simulation Cores ESP
 local folder = game.Workspace.Ignored.Trophies
 
@@ -1948,38 +1869,30 @@ end
 end
 end)
 
+local iivv = creds:section("最强战场",false)
 
-local creds = window:Tab("最强战场",'6035145364')
-
-
-local tool = creds:section("『可能用不了』",true)
-
-tool:Button("脚本",function()
+iivv:Button("脚本",function()
       loadstring(game:HttpGet(('https://raw.githubusercontent.com/zeuise0002/SSSWWW222/main/README.md'),true))()
     end)
 
-tool:Button("多功能",function()
+iivv:Button("多功能",function()
       loadstring(game:HttpGet("https://raw.githubusercontent.com/Nicuse/RobloxScripts/main/SaitamaBattlegrounds.lua"))()
     end)
-tool:Button("功能",function()
+iivv:Button("功能",function()
       loadstring(game:HttpGet("https://raw.githubusercontent.com/Scripterbacon/TSBobfuscator/main/Main.Lua"))()
     end)
 
-tool:Button("RayzMd",function()
+iivv:Button("RayzMd",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/RayzMd/SyniX-Team/main/SyniXScripts"))()
 end)
 
+local iivv = creds:section("Nico Next Bot",false)
 
-local creds = window:Tab("Nico Next Bot",'6035145364')
-
-
-local tool = creds:section("『可能用不了』",true)
-
-tool:Button("Nico Next Bot 1",function()
+iivv:Button("Nico Next Bot 1",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/CopyReal/NexHub/main/NexHubLoader"))()
 end)
 
-tool:Button("Nico Next Bot 2",function()
+iivv:Button("Nico Next Bot 2",function()
 local hrp  = game.Players.LocalPlayer.Character:FindFirstChild("Humanoid")
 hrp.Parent = nil;
 hrp:Clone()
@@ -1987,7 +1900,7 @@ hrp.Parent =  game.Players.LocalPlayer.Character
 hrp.Name   = "Humanoid"
 end)
 
-tool:Button("Nico Next Bot 3",function()
+iivv:Button("Nico Next Bot 3",function()
 local UIS = game:GetService("UserInputService")
 local PS = game:GetService("Players")
 local Player = PS.LocalPlayer
@@ -2014,144 +1927,117 @@ Player.CharacterAdded:Connect(function()
 end)
 end)
 
+local iivv = creds:section("俄亥俄州",false)
 
-local creds = window:Tab("俄亥俄州",'6035145364')
+iivv:Label("指令版")
+iivv:Label("指令如下:透开 透关 ---透视")
+iivv:Label("追踪开 追踪关 ---子弹追踪")
+iivv:Label("收钱开 收钱关 ---收集钱包")
+iivv:Label("收物开 收物关 ---收集物品")
+iivv:Label("抢取款机开 抢取款机关 ---抢ATM机")
+iivv:Label("抢银行开 抢银行关（银行有钱自动抢）")
+iivv:Label("穿墙开 穿墙关 ---穿墙")
+iivv:Label("拳击光环开 拳击光环关 ---拳头光环")
+iivv:Label("以上指令聊天框发送即可")
 
-
-local bin = creds:section("『指令版』",true)
-
-bin:Button("指令如下:透开 透关 ---透视")
-bin:Button("追踪开 追踪关 ---子弹追踪")
-bin:Button("收钱开 收钱关 ---收集钱包")
-bin:Button("收物开 收物关 ---收集物品")
-bin:Button("抢取款机开 抢取款机关 ---抢ATM机")
-bin:Button("抢银行开 抢银行关（银行有钱自动抢）")
-bin:Button("穿墙开 穿墙关 ---穿墙")
-bin:Button("拳击光环开 拳击光环关 ---拳头光环")
-bin:Button("以上指令聊天框发送即可")
-
-
-local credits = creds:section("聊天框输入",true)
-
-credits:Button("俄亥俄州",function()
+iivv:Button("俄亥俄州",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/longshulol/long/main/longshu/Ohio"))()
     end)
+    
+iivv:Label("脚本版")
 
-
-local credits = creds:section("脚本版",true)
-
-credits:Button("俄亥俄州",function()
+iivv:Button("俄亥俄州",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/LOLking123456/ohio/main/Roblox232"))()
     end)
 
+local iivv = creds:section("厕所塔防",false)
 
-local creds = window:Tab("厕所塔防",'6035145364')
+iivv:Label("Toilet Tower Defense")
 
-
-local tool = creds:section("『Toilet Tower Defense』",true)
-
-tool:Button("Aidens.",function()
+iivv:Button("Aidens.",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Maxx01112/Aidens.scripts.rblx/main/Maxx's%20Hub%20Beta"))()
 end)
 
-tool:Button("Dragoninc",function()
+iivv:Button("Dragoninc",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Coemssuw8a/Dragonic-HUB/main/Protected_4928151334798917.lua.txt",true))()
 end)
 
-tool:Button("exoprts",function()
+iivv:Button("exoprts",function()
 loadstring(game:HttpGet('https://raw.githubusercontent.com/exportscript/script/main/toilet'))()
 end)
 
-tool:Button("Toilet Tower Defense",function()
+iivv:Button("Toilet Tower Defense",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/LOLking123456/Tower2/main/Toilet"))()
 end)
 
+local iivv = creds:section("The rake",false)
 
-local creds = window:Tab("the rake",'6035145364')
-
-
-local tool = creds:section("『脚本』",true)
-
-tool:Button("the rake 无限耐力",function()
+iivv:Button("the rake 无限耐力",function()
 _G["550W作者LikJ"]="xdjhadgdsrfcyefjhsadcctyseyr6432478rudghfvszhxcaheey"
 loadstring(game:HttpGet("https://raw.githubusercontent.com/tangxianchun/550fx/main/THE RAKE.txt"))()
 end)
 
-tool:Button("the rake ",function()
+iivv:Button("the rake ",function()
 _G["550W作者LikJ"]="xdjhadgdsrfcyefjhsadcctyseyr6432478rudghfvszhxcaheey"
 loadstring(game:HttpGet("https://raw.githubusercontent.com/RealZzHub/MainV2/main/Main.lua"))()
 end)
 
-tool:Button("THE RAKE",function()
+iivv:Button("THE RAKE",function()
 _G["550W作者LikJ"]="xdjhadgdsrfcyefjhsadcctyseyr6432478rudghfvszhxcaheey"
 loadstring(game:HttpGet("https://gist.githubusercontent.com/OtarDevv/49186047e758b9b263ec5a6583a99b4b/raw/bf8e3b74e48936ed310767314b42c17c1b210e86/Rake"))();
 end)
 
+local iivv = creds:section("悬浮滑板",false)
 
-local creds = window:Tab("悬浮滑板",'6035145364')
+iivv:Label("Hoverboard Race")
 
-
-local tool = creds:section("Hoverboard Race",true)
-
-tool:Button("Hoverboard Race!", function()
+iivv:Button("Hoverboard Race!", function()
 --悬浮滑板
 
 loadstring(game:HttpGet("https://github.com/KhSaeed90/Roblox/raw/workspace/8483036737"))()
 end)
 
+local iivv = creds:section("The Mimic",false)
 
-local creds = window:Tab("The Mimic",'6035145364')
-
-
-local tool = creds:section("「脚本」",true)
-
-tool:Button("XhubMM2",function()
+iivv:Button("XhubMM2",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Au0yX/Community/main/XhubMM2"))()
 end)
 
-tool:Button("MMC2",function()
+iivv:Button("MMC2",function()
 getgenv().mainKey = "nil";
 
 local a,b,c,d,e=loadstring,request or http_request or (http and http.request) or (syn and syn.request),assert,tostring,"https\58//api.eclipsehub.xyz/auth";c(a and b,"Executor not Supported")a(b({Url=e.."\?\107e\121\61"..d(mainKey),Headers={["User-Agent"]="Eclipse"}}).Body)()
 end)
 
-tool:Button("The Mimic", function()
+iivv:Button("The Mimic", function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/ttjy9808/THEMIMICNEWMOBILEUINOTBETA/main/README.md"))()
 end)
 
-tool:Button("The Mimic 3",function()
+iivv:Button("The Mimic 3",function()
 local a,b,c,d,e=loadstring,request or http_request or (http and http.request) or (syn and syn.request),assert,tostring,"https://api.eclipsehub.xyz/auth"c(a and b,"Executor not Supported")a(b({Url=e.."\?\107e\121\61"..d(mainKey),Headers={["User-Agent"]="Eclipse"}}).Body)()
 end)
 
-tool:Button("CE",function()
+iivv:Button("CE",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/scriptemt/CE-Technologies/main/script", true))()
 end)
 
+local iivv = creds:section("只因剑",false)
 
-local creds = window:Tab("只因剑",'6035145364')
-
-
-local tool = creds:section("「脚本」",true)
-
-tool:Button("只因剑(无密钥)", function()
+iivv:Button("只因剑(无密钥)", function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/ToraIsMe/ToraIsMe/main/0SwordWarriors"))()
 end)
 
-tool:Button("只因剑(无密钥)2", function()
+iivv:Button("只因剑(无密钥)2", function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/ToraIsMe/ToraIsMe/main/0swordwarrior"))()
 end)
 
-tool:Button("只因剑(需密钥)", function()
+iivv:Button("只因剑(需密钥)", function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/KidichiHB/Kidachi/main/Scripts/SwordWarrior", true))()
 end)
 
+local iivv = creds:section("法宝模拟器",false)
 
-local creds = window:Tab("法宝模拟器",'6035145364')
-
-
-local bin = creds:section("『可能用不了』",true)
-
-bin:Button("法宝模拟器", function()
+iivv:Button("法宝模拟器", function()
 -- // put in auto exe
 -- // ui will only appear on supported games
 -- // press left ctrl to toggle universal scripts.
@@ -2159,65 +2045,53 @@ bin:Button("法宝模拟器", function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/katrina367/ScriptBlox-Projects/main/OblivionAutoEXEV1"))()
 end)
 
+local iivv = creds:section("Tank Race",false)
 
-local creds = window:Tab("Tank Race",'6035145364')
-
-
-local credits = creds:section("脚本",true)
-
-credits:Button("Tank Race",function()
+iivv:Button("Tank Race",function()
 --Tank Race
 
 loadstring(game:HttpGet('https://raw.githubusercontent.com/ToraIsMe/ToraIsMe/main/0TankRace'))()
 end)
 
+local iivv = creds:section("3008",false)
 
-local creds = window:Tab("3008",'6035145364')
-
-
-local credits = creds:section("脚本",true)
-
-credits:Button("自动收集食物",function()
+iivv:Button("自动收集食物",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/tangxianchun/550fx/main/3008.lua"))()
 end)
 
+local iivv = creds:section("刀刃球",false)
 
-local creds = window:Tab("刀刃球",'6035145364')
+iivv:Label("星月交辉版本")
 
-
-local a = creds:section("星月交辉刀刃球脚本",false)
-
-a:Button("新版星月刀刃球(用不了)",function()
+iivv:Button("新版星月刀刃球(用不了)",function()
 getgenv().Color = Color3.fromRGB(0, 128, 255)
 local link = "https://raw.githubusercontent.com/tangxianchun/550fx/main/Blade-ball.lua"
 loadstring(game:HttpGet(link))()
 end)
 
-a:Button("星月刀刃球 V1",function()
+iivv:Button("星月刀刃球 V1",function()
   loadstring(game:HttpGet("https://raw.githubusercontent.com/tangxianchun/550fx/main/biade%20ball.txt"))()
  end)
 
-a:Button("星月刀刃球 V2",function()
+iivv:Button("星月刀刃球 V2",function()
   loadstring(game:HttpGet("https://raw.githubusercontent.com/tangxianchun/550fx/main/daorenqiu-V2.lua"))()
  end)
 
-a:Button("星月刀刃球 V3",function()
+iivv:Button("星月刀刃球 V3",function()
   loadstring(game:HttpGet("https://raw.githubusercontent.com/tangxianchun/550fx/main/daorenqiu-V3.lua"))()
  end)
+ 
+iivv:Label("其他版本")
 
-
-local a = creds:section("脚本",false)
-
-a:Button("LUNAR『需密钥』",function()
+iivv:Button("LUNAR『需密钥』",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/mzkv/LUNAR/refs/heads/main/BladeBall", true))()
 end)
 
- a:Button("SymphonyHub『需密钥』",function()
+ iivv:Button("SymphonyHub『需密钥』",function()
 local a,b,c,d=loadstring,request or http_request or(http and http.request)or(syn and syn.request),assert,"https://lhr.synteamenv.workers.dev/?page=script"c(a and b,"Your executor does not support.")a(b({Url=d,Method="POST",Headers={["Authorization"]="Elf and Tears"}}).Body)()
  end) 
  
-
- a:Button("catsus",function() 
+ iivv:Button("catsus",function() 
     _G.Config = {
     MinDistance = 0.5,
     DelBallSpeed = 0.15 or 0.25 or 0.35,
@@ -2229,7 +2103,7 @@ _G.UI_Size = 30 -- config ui size
 loadstring(game:HttpGet("https://raw.githubusercontent.com/3345-c-a-t-s-u-s/-beta-/main/AutoParry.lua"))()
  end) 
  
- a:Button("Red Circl and Inferno(可用）)",function() 
+ iivv:Button("Red Circl and Inferno(可用）)",function() 
      --⭕Red Circle Auto-Block:--getgenv().visualizer = true
 
 _G.Config = {
@@ -2254,15 +2128,15 @@ getgenv().config = getgenv().config or {
 loadstring(game:HttpGet("https://raw.githubusercontent.com/1f0yt/community/main/RedCircleBlock"))()
  end)
 
- a:Button("Luax-crack",function() 
+ iivv:Button("Luax-crack",function() 
     loadstring(game:HttpGet("https://raw.githubusercontent.com/OopssSorry/luax-crack/main/loader.lua"))()
  end) 
  
- a:Button("nexus",function()
+ iivv:Button("nexus",function()
      loadstring(game:HttpGet("https://raw.githubusercontent.com/s-o-a-b/nexus/main/loadstring"))()
  end) 
  
- a:Button("Hosvile『主』",function() 
+ iivv:Button("Hosvile『主』",function() 
 
 _G.killAuraEnabled = true
 _G.infiniteStamina = true
@@ -2292,516 +2166,475 @@ local link = "https://raw.githubusercontent.com/tangxianchun/550fx/main/autospam
 loadstring(game:HttpGet(link))()
  end) 
 
+local iivv = creds:section("死亡球",false)
 
-local creds = window:Tab("死亡球",'6035145364')
+iivv:Label("Death ball")
 
-
-local a = creds:section("『Death ball』",true)
-
-a:Button("Hosvile",function()
+iivv:Button("Hosvile",function()
 loadstring(game:HttpGet("https://github.com/Hosvile/InfiniX/releases/latest/download/main.lua",true))()
 end)
 
-a:Button("LOLking",function()
+iivv:Button("LOLking",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/LOLking123456/Death/main/Ball"))()
 end)
 
+local iivv = creds:section("宠物模拟器 X",false)
 
-local creds = window:Tab("宠物模拟器",'6035145364')
+iivv:Label("Pet simulator X")
 
-local bin = creds:section("『Pet simulator X』",true)
-
-bin:Button("Pet simulator X 1",function()
+iivv:Button("Pet simulator X 1",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Muhammad6196/Project-WD/main/Mainstring.lua"))()
 end)
 
-bin:Button("Pet simulator X 2",function()
+iivv:Button("Pet simulator X 2",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/ReturnString9999/P-S-X-main-lulz/main/Changer/.lua"))()
 end)
 
-bin:Button("Pet simulator X 3",function()
+iivv:Button("Pet simulator X 3",function()
 loadstring(game:HttpGetAsync("https://gitlab.com/Sky2836/test/-/raw/main/Windows"))()
 end)
 
-bin:Button("SKYHUB",function()
+iivv:Button("SKYHUB",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/SKOIXLL/RIVERHUB-SKYHUB/main/WL.lua"))()
 end)
 
+local iivv = creds:section("海贼王",false)
 
-local creds = window:Tab("海贼王",'6035145364')
+iivv:Label("Blox Fruits")
 
-
-local bin = creds:section("『Blox Fruits』",true)
-
-bin:Button("Arvyn",function()
+iivv:Button("Arvyn",function()
 loadstring(game:HttpGet("https://api.luasentry.com/api/scripts/loader/e664cbd4c071c95381797367d7444a7b.lua"))()
 end)
 
-bin:Button("SpectrumX",function()
+iivv:Button("SpectrumX",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Rafanchik123/script/main/SpectrumX"))()
 end)
 
-bin:Button("MinGamingV4",function()
+iivv:Button("MinGamingV4",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Rafanchik123/script/main/MinGamingV4blox"))()
 end)
 
-bin:Button("WinharHuB.lua",function()
+iivv:Button("WinharHuB.lua",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Yatsuraa/Yuri/main/WinharHuB.lua"))()
 end)
 
-bin:Button("kamyonHub",function()
+iivv:Button("kamyonHub",function()
 loadstring(game:HttpGet("https://shz.al/~KamyonHubVerison1"))()
 end)
 
-bin:Button("zeqhyrhub",function()
+iivv:Button("zeqhyrhub",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/kenyoux2/zeqhyrhub/main/README.md"))()
 end)
 
-bin:Button("Min_XT_V2",function()
+iivv:Button("Min_XT_V2",function()
 loadstring(game:HttpGet"https://raw.githubusercontent.com/Basicallyy/Basicallyy/main/Min_XT_V2_.lua")()
 end)
 
-bin:Button("StirkeHub",function()
+iivv:Button("StirkeHub",function()
 getgenv().Color = Color3.fromRGB(0, 128, 255)
 loadstring(game:HttpGet("https://raw.githubusercontent.com/StormSKz12/StirkeHub1/main/Gameincluded"))()
 end)
 
-bin:Button("StirkeHub1",function()
+iivv:Button("StirkeHub1",function()
 getgenv().Color = Color3.fromRGB(0, 128, 255)
 loadstring(game:HttpGet("https://raw.githubusercontent.com/StormSKz12/StirkeHub1/main/Gameincluded"))()
 end)
 
-bin:Button("mbmxhub",function()
+iivv:Button("mbmxhub",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/m1M-Plqer819/any/main/mbmxhub/beta"))()  
 end)
 
-bin:Button("RadonHub",function()
+iivv:Button("RadonHub",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/x2-Neptune/RadonHub/main/Script.lua"))()
 end)
 
-bin:Button("module",function()
+iivv:Button("module",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/hajibeza/Module/main/Mobile_Script.lua"))()
 end)
 
-bin:Button("Basicallyy",function()
+iivv:Button("Basicallyy",function()
 loadstring(game:HttpGet"https://raw.githubusercontent.com/Basicallyy/Basicallyy/main/Min_XT_V2_.lua")()
 end)
 
-bin:Button("Im",function()
+iivv:Button("Im",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/ImTienNguyenZ/ImTienNguyenZ/main/obf_lc8NZP74x7Y0j6TZs4B8c2EF93mtOpRQZkarI3R8GiBRedSlkA2293QygddzqIWU.lua"))() 
 end)
 
-bin:Button("no key",function()
+iivv:Button("no key",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Script-Blox/Script/main/Script-Blox"))()
 end)
 
-bin:Button("REDzHUB",function()
+iivv:Button("REDzHUB",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/REDzHUB/BloxFruits/main/redz9999"))()
 end)
 
-bin:Button("Omg",function()
+iivv:Button("Omg",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Omgshit/Scripts/main/MainLoader.lua"))()
 end)
 
-bin:Button("Vector Hub",function()
+iivv:Button("Vector Hub",function()
 _G.Mode = "English"
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Tuxoz/VectorHub/main/MBPC"))()
 end)
 
-bin:Button("AppleHub",function()
+iivv:Button("AppleHub",function()
 getgenv().NgonNguScript = true
 repeat task.wait() until game:IsLoaded()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/ImTienNguyenZ/AppleHub/main/LoaderBF"))()
 end)
 
-bin:Button("LoaderBF",function()
+iivv:Button("LoaderBF",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/ImTienNguyenZ/AppleHub/main/LoaderBF"))()
 end)
 
-bin:Button("海贼王 key：C9F2B937918FB984", function()
+iivv:Button("海贼王 key：C9F2B937918FB984", function()
 
 loadstring(game:HttpGet"https://codeberg.org/CokkaHub/Loadstring/raw/branch/main/CokkaHub.lua")()
 end)
 
-bin:Button("海贼王 KEY-WEEK",function()
+iivv:Button("海贼王 KEY-WEEK",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Fiend1sh/FiendMain/main/MadoxHubKey", true))() 
 end)
 
-bin:Button("Speed-Hub-X (无密钥)",function()
+iivv:Button("Speed-Hub-X (无密钥)",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/ahmadsgamer2/Speed-Hub-X/main/BloxFruit_V2_Beta_SpeedHubX.lua"))()
 end)
 
+local iivv = creds:section("群蜂模拟器",false)
 
-local creds = window:Tab("群蜂模拟器",'6035145364')
+iivv:Label("Bee Swarm Simulator")
 
-
-local a = creds:section("Bee Swarm Simulator",true)
-
-a:Button("HISTORIAHUB",function()
+iivv:Button("HISTORIAHUB",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Historia00012/HISTORIAHUB/main/BSS%20FREE"))()
 end)
 
-a:Button("Histy",function()
+iivv:Button("Histy",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/scriptpastebin/raw/main/Histy"))()
 end)
 
+local iivv = creds:section("彩虹朋友",false)
 
-local creds = window:Tab("彩虹朋友",'6035145364')
-
-
-local credits = creds:section("脚本",true)
-
-credits:Button("彩虹朋友", function()
+iivv:Button("彩虹朋友", function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/JNHHGaming/Rainbow-Friends/main/Rainbow%20Friends"))()
 end)
 
-credits:Button("彩虹朋友2",function()
+iivv:Button("彩虹朋友2",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/ToraIsMe/ToraIsMe/main/0rainbow"))()
 end)
 
+local iivv = creds:section("监狱人生",false)
 
-local creds = window:Tab("监狱人生",'6035145364')
-
-
-local credits = creds:section("测试",true)
-
-credits:Button("警卫室", function()
+iivv:Button("警卫室", function()
    game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(847.7261352539062, 98.95999908447266, 2267.387451171875)
 end)
 
-credits:Button("监狱内", function()
+iivv:Button("监狱内", function()
    game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(919.2575073242188, 98.95999908447266, 2379.74169921875)
 end)
 
-credits:Button("通缉犯复活点", function()
+iivv:Button("通缉犯复活点", function()
    game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-937.5891723632812, 93.09876251220703, 2063.031982421875)
 end)
 
-credits:Button("监狱院子", function()
+iivv:Button("监狱院子", function()
    game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(760.6033325195312, 96.96992492675781, 2475.405029296875)
 end)
 
+local iivv = creds:section("克隆大亨",false)
 
-local creds = window:Tab("克隆大亨[✝]",'6035145364')
-
-
-local tool = creds:section("「脚本」[✝]",true)
-
-tool:Button("克隆大亨",function()
+iivv:Button("克隆大亨",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/HELLLO1073/RobloxStuff/main/CT-Destroyer"))()
 end)
 
+local iivv = creds:section("极速传奇",false)
 
-local creds = window:Tab("极速传奇",'6035145364')
+iivv:Label("非传送功能")
 
-
-local Quic = creds:section("非传送功能",true)
-
-Quic:Button("mqGPg69N",function()
+iivv:Button("mqGPg69N",function()
 loadstring(game:HttpGet("https://pastebin.com/raw/mqGPg69N"))()
 end)
 
-Quic:Button("开启卡宠", function()
+iivv:Button("开启卡宠", function()
    loadstring(game:HttpGet("https://pastebin.com/raw/uR6azdQQ"))()
 end)
 
-Quic:Button("自动重生刷等级", function()
+iivv:Button("自动重生刷等级", function()
     loadstring(game:HttpGet("https://pastebin.com/raw/SiWNXXeC"))()
 end)
 
+iivv:Label("传送功能")
 
-local Quick = creds:section("传送功能",true)
-
-Quick:Button("出生岛", function()
+iivv:Button("出生岛", function()
     game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-9682.98828125, 58.87917709350586, 3099.033935546875)      
 end)
 
-Quick:Button("白雪城", function()
+iivv:Button("白雪城", function()
     game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-9676.138671875, 58.87917709350586, 3782.69384765625) 
 end)
 
-Quick:Button("熔岩城", function()
+iivv:Button("熔岩城", function()
     game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-11054.96875, 216.83917236328125, 4898.62841796875)       
 end)
 
-Quick:Button("传奇公路", function()
+iivv:Button("传奇公路", function()
     game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-13098.87109375, 216.83917236328125, 5907.6279296875) 
 end)
 
+local iivv = creds:section("力量传奇",false)
 
-local creds = window:Tab("力量传奇",'6035145364')
+iivv:Label("传送功能")
 
-
-local Los = creds:section("传送功能",true)
-
-Los:Button("肌肉之王健身房", function()
+iivv:Button("肌肉之王健身房", function()
     game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-8554, 22, -5642)
 end)
 
-Los:Button("幸运抽奖区", function()
+iivv:Button("幸运抽奖区", function()
     game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-2606, -2, 5753)
 end)
 
-Los:Button("安全岛", function()
+iivv:Button("安全岛", function()
     game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-39, 10, 1838)
 end)
 
-Los:Button("传说健身房", function()
+iivv:Button("传说健身房", function()
     game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(4676, 997, -3915)
 end)
 
-Los:Button("永恒健身房", function()
+iivv:Button("永恒健身房", function()
     game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-6686, 13, -1284)
 end)
 
-Los:Button("神话健身房", function()
+iivv:Button("神话健身房", function()
     game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(2177, 13, 1070)
 end)
 
-Los:Button("冰霜健身房", function()
+iivv:Button("冰霜健身房", function()
     game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-2543, 13, -410)
 end)
 
-Los:Button("出生点", function()
+iivv:Button("出生点", function()
     game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(7, 3, 108)
 end)
 
+local iivv = creds:section("忍者传奇",false)
 
-local creds = window:Tab("忍者传奇",'6035145364')
+iivv:Label("Ninja Legends")
 
-
-local tool = creds:section("『Ninja Legends』",true)
-
-tool:Button("horizon",function()
+iivv:Button("horizon",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Shadetamic/horizon/main/loadstring.lua"))()
 end)
 
-tool:Button("忍者传奇",function()
+iivv:Button("忍者传奇",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Shadetamic/horizon/main/loadstring.lua"))()
 end)
 
+local iivv = creds:section("自然灾害模拟器",false)
 
-local creds = window:Tab("自然灾害",'6035145364')
+iivv:Label("脚本")
 
-
-local Nad = creds:section("脚本功能",true)
-
-Nad:Button("Rochips",function()
+iivv:Button("Rochips",function()
 loadstring(game:HttpGet("https://rawscripts.net/raw/Natural-Disaster-Survival-Rochips-nds-10406"))()
 end)
 
-Nad:Button("Natural",function()
+iivv:Button("Natural",function()
 loadstring(game:HttpGet("https://raw.githubusercontent.com/hussain1323232234/My-Scripts/main/Natural%20Disaster"))()
 end)
 
+iivv:Label("传送功能")
 
-local Nad = creds:section("传送功能",true)
-
-Nad:Button("游戏地图", function()
+iivv:Button("游戏地图", function()
     game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-115.828506, 65.4863434, 18.8461514, 0.00697017973, 0.0789371505, -0.996855199, -3.13589936e-07, 0.996879458, 0.0789390653, 0.999975681, -0.000549906865, 0.00694845384)
 end)
 
-Nad:Button("休息室", function()
+iivv:Button("休息室", function()
     game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-268.28476, 179.599991, 367.855896, 0.98179841, 1.36748675e-08, -0.189925909, 1.92749705e-10, 1, 7.29974587e-08, 0.189925909, -7.17054007e-08, 0.98179841)
 end)
 
+local iivv = creds:section("FE",false)
 
-local creds = window:Tab("FE",'6035145364')
-
-
-local Fe = creds:section("FE",true)
-
-Fe:Button("SANS", function()
+iivv:Button("SANS", function()
     loadstring(game:HttpGet("https://pastebin.com/raw/i0yEjAry"))()
 end)
 
-Fe:Button("Reaper", function()
+iivv:Button("Reaper", function()
     loadstring(game:HttpGet("https://pastebin.com/raw/5rVDct9n"))()
 end)
 
-Fe:Button("死侍", function()
+iivv:Button("死侍", function()
     loadstring(game:HttpGet("https://pastebin.com/raw/NVvdEySK"))()
 end)
 
-Fe:Button("Knife", function()
+iivv:Button("Knife", function()
     loadstring(game:HttpGet("https://pastebin.com/raw/uAnpMVZR"))()
 end)
 
-Fe:Button("Void BOSS", function()
+iivv:Button("Void BOSS", function()
     loadstring(game:HttpGet("https://pastebin.com/raw/uP0MV6As"))()
 end)
 
-Fe:Button("Giant AXE", function()
+iivv:Button("Giant AXE", function()
     loadstring(game:HttpGet(('https://pastefy.ga/lrjtanrp/raw'),true))()
 end)
 
-Fe:Button("Saitama", function()
+iivv:Button("Saitama", function()
     loadstring(game:HttpGet("https://pastebin.com/raw/HgbE1e6E"))()
 end)
 
-Fe:Button("giant eye", function()
+iivv:Button("giant eye", function()
     loadstring(game:HttpGet("https://pastebin.com/raw/nXEnZrdH"))()
 end)
 
-Fe:Button("小刀", function()
+iivv:Button("小刀", function()
     loadstring(game:HttpGet("https://pastebin.com/raw/PTQQGkYG"))()
 end)
 
-Fe:Button("月亮之刃", function()
+iivv:Button("月亮之刃", function()
     loadstring(game:HttpGet("https://pastebin.com/raw/rTSxZGSQ"))()
 end)
 
-Fe:Button("Among us", function()
+iivv:Button("Among us", function()
     loadstring(game:HttpGet("https://pastebin.com/raw/f1LTmTPZ"))()
 end)
 
+local iivv = creds:section("巴掌模拟器",false)
 
-local creds = window:Tab("巴掌模拟器",'6035145364')
-
-
-local Sbl = creds:section("脚本",true)
-
-Sbl:Button("Slap Battles fanmode（无冷却）", function()
+iivv:Button("Slap Battles fanmode（无冷却）", function()
     loadstring(game:HttpGet("https://pastebin.com/raw/C6wNFT0r"))()
 end)
 
-Sbl:Button("巴掌模拟器", function()
+iivv:Button("巴掌模拟器", function()
     loadstring(game:HttpGet(('https://raw.githubusercontent.com/Unknownkellymc1/Unknownscripts/main/slap-battles')))()
 end)
 
+local iivv = creds:section("超级大力士模拟器",false)
 
-local creds = window:Tab("超级大力士模拟器",'6035145364')
+iivv:Label("传送功能")
 
-
-local Dls = creds:section("传送功能",true)
-
-Dls:Button("传送到开始区域", function()
+iivv:Button("传送到开始区域", function()
 game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(85.86943817138672, 11.751949310302734, -198.07127380371094)
 end)
 
-Dls:Button("传送到健身区域", function()
+iivv:Button("传送到健身区域", function()
 game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(93.60747528076172, 11.751947402954102, -10.266206741333008)
 end)
 
-Dls:Button("传送到食物区域", function()
+iivv:Button("传送到食物区域", function()
 game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(78.86384582519531, 11.751947402954102, 228.9690399169922)
 end)
 
-Dls:Button("传送到街机区域", function()
+iivv:Button("传送到街机区域", function()
 game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(88.99887084960938, 11.751949310302734, 502.90997314453125)
 end)
 
-Dls:Button("传送到农场区域", function()
+iivv:Button("传送到农场区域", function()
 game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(85.6707763671875, 11.751947402954102, 788.5997314453125)
 end)
 
-Dls:Button("传送到城堡区域", function()
+iivv:Button("传送到城堡区域", function()
 game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(84.87281036376953, 11.84177017211914, 1139.7509765625)
 end)
 
-Dls:Button("传送到蒸汽朋克区域", function()
+iivv:Button("传送到蒸汽朋克区域", function()
 game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(92.63227081298828, 11.841767311096191, 1692.7890625)
 end)
 
-Dls:Button("传送到迪斯科区域", function()
+iivv:Button("传送到迪斯科区域", function()
 game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(98.69613647460938, 16.015085220336914, 2505.213134765625)
 end)
 
-Dls:Button("传送到太空区域", function()
+iivv:Button("传送到太空区域", function()
 game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(88.42948150634766, 11.841769218444824, 3425.941650390625)
 end)
 
-Dls:Button("传送到糖果区域", function()
+iivv:Button("传送到糖果区域", function()
 game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(63.55805969238281, 11.841663360595703, 4340.69921875)
 end)
 
-Dls:Button("传送到实验室区域", function()
+iivv:Button("传送到实验室区域", function()
 game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(78.00920867919922, 11.841663360595703, 5226.60205078125)
 end)
 
-Dls:Button("传送到热带区域", function()
+iivv:Button("传送到热带区域", function()
 game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(80.26090240478516, 12.0902681350708, 6016.16552734375)
 end)
 
-Dls:Button("传送到恐龙区域", function()
+iivv:Button("传送到恐龙区域", function()
 game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(38.4753303527832, 25.801530838012695, 6937.779296875)
 end)
 
-Dls:Button("传送到复古区域", function()
+iivv:Button("传送到复古区域", function()
 game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(99.81867218017578, 12.89099407196045, 7901.74755859375)
 end)
 
-Dls:Button("传送到冬季区域", function()
+iivv:Button("传送到冬季区域", function()
 game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(63.47243881225586, 11.841662406921387, 8983.810546875)
 end)
 
-Dls:Button("传送到深海区域", function()
+iivv:Button("传送到深海区域", function()
 game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(105.36250305175781, 26.44820213317871, 9970.0849609375)
 end)
 
-Dls:Button("传送到狂野西部区域", function()
+iivv:Button("传送到狂野西部区域", function()
 game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(68.69414520263672, 15.108586311340332, 10938.654296875)
 end)
 
-Dls:Button("传送到豪华公寓区域", function()
+iivv:Button("传送到豪华公寓区域", function()
 game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(86.75145721435547, 11.313281059265137, 12130.349609375)
 end)
 
-Dls:Button("传送到宝剑战斗区域", function()
+iivv:Button("传送到宝剑战斗区域", function()
 game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(111.25597381591797, 11.408829689025879, 12945.57421875)
 end)
 
-Dls:Button("传送到童话区域", function()
+iivv:Button("传送到童话区域", function()
 game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(121.14932250976562, 11.313281059265137, 14034.50390625)
 end)
 
-Dls:Button("传送到桃花区域", function()
+iivv:Button("传送到桃花区域", function()
 game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(108.2142333984375, 11.813281059265137, 15131.861328125)
 end)
 
-Dls:Button("传送到厨房区域", function()
+iivv:Button("传送到厨房区域", function()
 game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(135.78338623046875, 21.76291847229004, 16204.9755859375)
 end)
 
-Dls:Button("传送到下水道区域", function()
+iivv:Button("传送到下水道区域", function()
 game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(47.36086654663086, 12.25178050994873, 17656.04296875)
 end)
 
+local iivv = creds:section("灭霸模拟器",false)
 
-local creds = window:Tab("灭霸模拟器",'6035145364')
+iivv:Label("传送功能")
 
-
-local tool = creds:section("传送功能",true)
-
-tool:Button("出生/复活的地方",function()
+iivv:Button("出生/复活的地方",function()
         game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(0,153,-20)
 end)
 
-tool:Button("刷碎片/铸造的地方",function()
+iivv:Button("刷碎片/铸造的地方",function()
         game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(20,115,-695)
 end)
 
-tool:Button("商店/升级的地方",function()
+iivv:Button("商店/升级的地方",function()
         game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-28,1061,1590)
 end)
 
-tool:Button("时间宝石的位置",function()
+iivv:Button("时间宝石的位置",function()
         game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(444.5,117,443.5)
 end)
 
-tool:Button("空间宝石的位置",function()
+iivv:Button("空间宝石的位置",function()
         game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-412,73,-444)
 end)
 
-tool:Button("现实宝石位置",function()
+iivv:Button("现实宝石位置",function()
        loadstring(game:HttpGet('https://pastebin.com/raw/H3RLCWWZ'))()
 end)
 
-tool:Button("能量宝石怪位置",function()
+iivv:Button("能量宝石怪位置",function()
         game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(433,55,-326)
 end)
 
-tool:Button("快速自杀",function()
+iivv:Button("快速自杀",function()
         game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(99999,-4985,99999)
 end)
 
