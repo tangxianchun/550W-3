@@ -551,7 +551,7 @@ end })
 
 end)
 
-LazyTab("其它设置", '88356197807286', function(Tab)
+LazyTab("人物设置", '88356197807286', function(Tab)
 
 -- =========================================================
 -- 强制修改（防还原）：速度 / 跳跃 / FOV
@@ -652,7 +652,7 @@ force:Button({ Title = "恢复默认（16 / 50 / 70）", Callback = function()
     applyLock()
 end })
 
-local bin = Tab:Section({ Title = "其它设置" })
+local bin = Tab:Section({ Title = "人物设置" })
 
 bin:Toggle({ Title = "穿墙", Flag = "noclip", Value = false, Callback = function(state)
 --[[ 原版每次打开都 Stepped:Connect 一条新连接，旧的既不断开也还在跑；
