@@ -553,6 +553,105 @@ end)
 
 LazyTab("其它设置", '88356197807286', function(Tab)
 
+-- =========================================================
+-- 强制修改（防还原）：速度 / 跳跃 / FOV
+-- 游戏每帧想改回原值也没用，这里每 0.1 秒校正一次；
+-- 换角色（重生）后也会继续生效。
+-- =========================================================
+local lock = { speed = 16, jump = 50, fov = 70, on = true }
+
+local function applyLock()
+    local ch = LocalPlayer.Character
+    local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+    if hum then
+        pcall(function()
+            if hum.WalkSpeed ~= lock.speed then hum.WalkSpeed = lock.speed end
+            if hum.UseJumpPower == false then hum.UseJumpPower = true end
+            if hum.JumpPower ~= lock.jump then hum.JumpPower = lock.jump end
+        end)
+    end
+    pcall(function()
+        local cam = workspace.CurrentCamera
+        if cam and cam.FieldOfView ~= lock.fov then cam.FieldOfView = lock.fov end
+    end)
+end
+
+do
+    -- 第一次先读当前值，避免一进场就强行把游戏原本的速度压成 16
+    local inited = false
+    local acc = 0
+    RunSv.Heartbeat:Connect(function(dt)
+        if not lock.on then return end
+        acc = acc + dt
+        if acc < 0.1 then return end
+        acc = 0
+
+        if not inited then
+            local ch = LocalPlayer.Character
+            local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+            if hum then
+                lock.speed = hum.WalkSpeed
+                lock.jump = hum.JumpPower
+                local cam = workspace.CurrentCamera
+                if cam then lock.fov = cam.FieldOfView end
+                inited = true
+            end
+            return
+        end
+
+        applyLock()
+    end)
+    LocalPlayer.CharacterAdded:Connect(function()
+        task.wait(0.4)
+        if lock.on then applyLock() end
+    end)
+end
+
+local force = Tab:Section({ Title = "强制修改（防还原）" })
+
+force:Paragraph({ Title = "滑动后立即生效；游戏想改回原值会被 0.1 秒内覆盖回去" })
+
+force:Slider({
+    Title = "走路速度",
+    Value = { Min = 16, Max = 300, Default = 16 },
+    Callback = function(v)
+        lock.speed = v
+        applyLock()
+    end,
+})
+
+force:Slider({
+    Title = "跳跃力",
+    Value = { Min = 16, Max = 500, Default = 50 },
+    Callback = function(v)
+        lock.jump = v
+        applyLock()
+    end,
+})
+
+force:Slider({
+    Title = "视野 FOV",
+    Value = { Min = 30, Max = 120, Default = 70 },
+    Callback = function(v)
+        lock.fov = v
+        applyLock()
+    end,
+})
+
+force:Toggle({
+    Title = "持续锁定（关掉就只生效一次）",
+    Value = true,
+    Callback = function(state)
+        lock.on = state
+        if state then applyLock() end
+    end,
+})
+
+force:Button({ Title = "恢复默认（16 / 50 / 70）", Callback = function()
+    lock.speed, lock.jump, lock.fov = 16, 50, 70
+    applyLock()
+end })
+
 local bin = Tab:Section({ Title = "其它设置" })
 
 bin:Toggle({ Title = "穿墙", Flag = "noclip", Value = false, Callback = function(state)
