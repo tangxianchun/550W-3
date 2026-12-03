@@ -1561,7 +1561,11 @@ local iivv = creds:section("金钱💰大亨",false)
 
 iivv:Label("Money Tycoon")
 
-iivv:Button("Destiny ✅",function()
+iivv:Button("XC",function()
+loadstring(game:HttpGet("https://scriptblox.com/raw/Money-Tycoon!-CoronaX-Hub-by-anom4ly-no-key-OP-59765"))()
+end)
+
+iivv:Button("Destiny ❌",function()
 --金钱大亨
 loadstring(game:HttpGet("https://raw.githubusercontent.com/itsnoctural/Destiny/main/loader.lua"))()
 end)
