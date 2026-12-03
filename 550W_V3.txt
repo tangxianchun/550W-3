@@ -2068,6 +2068,11 @@ a:Button({ Title = "Destiny ✅", Callback = function()
 --金钱大亨
 Load("https://raw.githubusercontent.com/itsnoctural/Destiny/main/loader.lua")
 end })
+
+a:Button({ Title = "CoronaX Hub（免 key）", Callback = function()
+-- Money Tycoon! 的 CoronaX Hub：scriptblox 原始 loader，上游是 pastefy
+Load("https://scriptblox.com/raw/Money-Tycoon!-CoronaX-Hub-by-anom4ly-no-key-OP-59765")
+end })
 end
 
 GameBuilders["TycoonRNG"] = function(Tab)
