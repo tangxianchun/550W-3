@@ -725,20 +725,145 @@ bin:Button("刷新列表", function()
 end)
 ]]
 
-bin:Toggle({ Title = "人物显示", Flag = "highlight_esp", Value = false, Callback = function(state)
-getgenv().enabled = state --Toggle on/off
-getgenv().filluseteamcolor = true --Toggle fill color using player team color on/off
-getgenv().outlineuseteamcolor = true --Toggle outline color using player team color on/off
-getgenv().fillcolor = Color3.new(1, 0, 0) --Change fill color, no need to edit if using team color
-getgenv().outlinecolor = Color3.new(1, 1, 1) --Change outline color, no need to edit if using team color
-getgenv().filltrans = 0.5 --Change fill transparency
-getgenv().outlinetrans = 0.5 --Change outline transparency
+-- ===== 人物显示 / 名字：自己实现，不再 loadstring 远程脚本 =====
+-- 原来的写法依赖 getgenv().enabled 那套配置 + 远程 Highlight-ESP.lua，
+-- 远程脚本只在加载时读一次状态，关闭时压根不会生效；这里直接本地画。
+local esp = { hlFolder = nil, nameFolder = nil, conns = {}, nameConns = {} }
 
-Load("https://raw.githubusercontent.com/Vcsk/RobloxScripts/main/Highlight-ESP.lua")
+local function getHost()
+    local ok, g = pcall(function() return gethui and gethui() end)
+    if ok and g then return g end
+    local ok2, c = pcall(function() return CoreGui end)
+    if ok2 and c then return c end
+    return LocalPlayer.PlayerGui
+end
+
+local function makeFolder(ref, name)
+    if ref and ref.Parent then return ref end
+    local f = Instance.new("Folder")
+    f.Name = name
+    pcall(function() f.Parent = getHost() end)
+    if not f.Parent then f.Parent = LocalPlayer.PlayerGui end
+    return f
+end
+
+local function disconnectAll(list)
+    for i = #list, 1, -1 do
+        pcall(function() list[i]:Disconnect() end)
+        list[i] = nil
+    end
+end
+
+-- 高亮
+local function paintHighlight(plr)
+    if plr == LocalPlayer then return end
+    local ch = plr.Character
+    if not ch then return end
+    local folder = makeFolder(esp.hlFolder, "X3_ESP_HL")
+    esp.hlFolder = folder
+    local key = plr.Name .. "_HL"
+    local exist = folder:FindFirstChild(key)
+    if exist then
+        pcall(function() exist.Adornee = ch end)
+        return
+    end
+    local hl = Instance.new("Highlight")
+    hl.Name = key
+    hl.Adornee = ch
+    hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    hl.FillColor = Color3.fromRGB(255, 60, 60)
+    hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+    hl.FillTransparency = 0.5
+    hl.OutlineTransparency = 0.2
+    hl.Parent = folder
+end
+
+-- 头顶名字
+local function paintName(plr)
+    if plr == LocalPlayer then return end
+    local ch = plr.Character
+    if not ch then return end
+    local head = ch:FindFirstChild("Head") or ch:FindFirstChild("HumanoidRootPart")
+    if not head then return end
+    local folder = makeFolder(esp.nameFolder, "X3_ESP_NAME")
+    esp.nameFolder = folder
+    local key = plr.Name .. "_TAG"
+    local exist = folder:FindFirstChild(key)
+    if exist then
+        pcall(function() exist.Adornee = head end)
+        return
+    end
+    local bb = Instance.new("BillboardGui")
+    bb.Name = key
+    bb.Adornee = head
+    bb.Size = UDim2.new(0, 120, 0, 28)
+    bb.StudsOffset = Vector3.new(0, 2.4, 0)
+    bb.AlwaysOnTop = true
+    bb.Parent = folder
+    local t = Instance.new("TextLabel")
+    t.Size = UDim2.new(1, 0, 1, 0)
+    t.BackgroundTransparency = 1
+    t.Font = Enum.Font.GothamBold
+    t.TextScaled = true
+    t.TextColor3 = Color3.fromRGB(255, 235, 120)
+    t.TextStrokeTransparency = 0.4
+    t.Text = plr.DisplayName .. " (" .. plr.Name .. ")"
+    t.Parent = bb
+end
+
+local function startEsp(kind)
+    local list = (kind == "hl") and esp.conns or esp.nameConns
+    local painter = (kind == "hl") and paintHighlight or paintName
+    disconnectAll(list)
+    for _, plr in ipairs(Players:GetPlayers()) do
+        pcall(painter, plr)
+    end
+    list[#list + 1] = Players.PlayerRemoving:Connect(function(plr)
+        for _, nm in ipairs({ plr.Name .. "_HL", plr.Name .. "_TAG" }) do
+            if esp.hlFolder then
+                local h = esp.hlFolder:FindFirstChild(nm)
+                if h then pcall(function() h:Destroy() end) end
+            end
+            if esp.nameFolder then
+                local n = esp.nameFolder:FindFirstChild(nm)
+                if n then pcall(function() n:Destroy() end) end
+            end
+        end
+    end)
+    list[#list + 1] = Players.PlayerAdded:Connect(function(plr)
+        pcall(painter, plr)
+        list[#list + 1] = plr.CharacterAdded:Connect(function()
+            task.wait(0.3)
+            pcall(painter, plr)
+        end)
+    end)
+    for _, plr in ipairs(Players:GetPlayers()) do
+        list[#list + 1] = plr.CharacterAdded:Connect(function()
+            task.wait(0.3)
+            pcall(painter, plr)
+        end)
+    end
+end
+
+local function stopEsp(kind)
+    disconnectAll(kind == "hl" and esp.conns or esp.nameConns)
+    if kind == "hl" then
+        if esp.hlFolder then pcall(function() esp.hlFolder:Destroy() end) end
+        esp.hlFolder = nil
+    else
+        if esp.nameFolder then pcall(function() esp.nameFolder:Destroy() end) end
+        esp.nameFolder = nil
+    end
+end
+
+bin:Toggle({ Title = "人物显示（高亮玩家）", Flag = "highlight_esp", Value = false, Callback = function(state)
+    stopEsp("hl")
+    if state then startEsp("hl") end
 end })
 
-bin:Toggle({ Title = "显示名称", Flag = "name_esp", Value = false, Callback = function(state)
-ToggleESP(state)
+bin:Toggle({ Title = "显示名称（头顶名字）", Flag = "name_esp", Value = false, Callback = function(state)
+    stopEsp("name")
+    if state then startEsp("name") end
 end })
 
 
