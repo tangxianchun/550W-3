@@ -171,6 +171,205 @@ do
     end)
 end
 
+-- =========================================================
+-- 车辆加速（持续加速）模块：悬浮「车」按钮 + 一键开关
+-- =========================================================
+local Veh = {
+    shown = false,     -- 悬浮按钮是否显示
+    on = false,        -- 是否正在加速
+    maxSpeed = 200,    -- 目标速度上限
+    accel = 300,       -- 每秒提升多少
+    cur = 0,           -- 当前速度
+    steer = true,      -- 保留横向速度，保证能拐弯
+    grip = 0.85,       -- 横向抓地力 0~1（越大越不打滑）
+    lateral = 0,       -- 额外横向速度 studs/s
+    bv = nil,
+    status = "空闲",
+    pin = false,       -- 固定悬浮按钮位置（长按加速，不会被拖动打断）
+    mode = "hold",     -- hold = 长按加速；tap = 点击切换
+}
+
+function Veh.startAccel()
+    if Veh.on then return end
+    Veh.on = true
+    Veh.cur = 0
+    Veh.status = "启动中"
+    if VehBtn then
+        VehBtn.BackgroundColor3 = Color3.fromRGB(70, 150, 70)
+        VehBtn.Text = "车 ON"
+    end
+end
+
+local VehGui, VehBtn, VehLoop
+
+local function vehSeat()
+    local ch = LocalPlayer.Character
+    local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+    return hum and hum.SeatPart or nil
+end
+
+local function vehPart(seat)
+    local m = seat
+    while m and not m:IsA("Model") do m = m.Parent end
+    if not m then return nil end
+    if m:IsA("BasePart") then return m end
+    if m.PrimaryPart then return m.PrimaryPart end
+    for _, d in ipairs(m:GetDescendants()) do
+        if d:IsA("BasePart") then return d end
+    end
+end
+
+function Veh.stop()
+    if Veh.bv then pcall(function() Veh.bv:Destroy() end) Veh.bv = nil end
+    Veh.cur = 0
+    Veh.status = "已停止"
+    Veh.on = false
+    if VehBtn then VehBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 70) VehBtn.Text = "车" end
+end
+
+function Veh.tick(dt)
+    if not Veh.on then return end
+    local seat = vehSeat()
+    if not seat then Veh.status = "没坐载具" return end
+    local part = vehPart(seat)
+    if not part then Veh.status = "找不到车体" return end
+
+    if not (Veh.bv and Veh.bv.Parent == part) then
+        if Veh.bv then pcall(function() Veh.bv:Destroy() end) end
+        local bv = Instance.new("BodyVelocity")
+        bv.Name = "X3_VehAccel"
+        bv.MaxForce = Vector3.new(8e4, 0, 8e4)     -- 之前 1e6 太硬，会顶死转向
+        bv.P = 3000
+        bv.Parent = part
+        Veh.bv = bv
+        Veh.cur = math.max(part.AssemblyLinearVelocity.Magnitude, 10)
+    end
+
+    -- 方向：跟着**车头**走（而不是锁定在旧速度方向），这样打方向能拐弯
+    local look = part.CFrame.LookVector
+    local fwd = Vector3.new(look.X, 0, look.Z)
+    if fwd.Magnitude < 0.1 then fwd = Vector3.new(0, 0, -1) else fwd = fwd.Unit end
+
+    local v = part.AssemblyLinearVelocity
+
+    -- 持续加速：每秒 +accel，封顶 maxSpeed
+    Veh.cur = math.min(Veh.maxSpeed, Veh.cur + Veh.accel * dt)
+
+    if Veh.steer then
+        local horiz = Vector3.new(v.X, 0, v.Z)
+        local lateral = horiz - fwd * horiz:Dot(fwd)
+
+        -- 抓地力：按比例削掉横向速度，减少打滑
+        local g = math.clamp(Veh.grip or 0, 0, 1)
+        if g > 0 then lateral = lateral * (1 - g) end
+
+        -- 额外横向速度：沿你正在转向的那一侧多推一点
+        if (Veh.lateral or 0) > 0 and lateral.Magnitude > 0.5 then
+            lateral = lateral + lateral.Unit * Veh.lateral
+        end
+
+        Veh.bv.Velocity = fwd * Veh.cur + lateral
+    else
+        Veh.bv.Velocity = fwd * Veh.cur
+    end
+    Veh.status = ("%d / %d studs/s | 抓地 %d%% | 横向 +%d"):format(
+        math.floor(Veh.cur), math.floor(Veh.maxSpeed),
+        math.floor((Veh.grip or 0) * 100), math.floor(Veh.lateral or 0))
+end
+
+function Veh.toggle()
+    if Veh.on then
+        Veh.stop()
+    else
+        Veh.on = true
+        Veh.cur = 0
+        Veh.status = "启动中"
+        if VehBtn then VehBtn.BackgroundColor3 = Color3.fromRGB(70, 150, 70) VehBtn.Text = "车 ON" end
+    end
+end
+
+function Veh.showButton(on)
+    Veh.shown = on
+    if on then
+        if not VehGui then
+            VehGui = Instance.new("ScreenGui")
+            VehGui.Name = "XY_VehBtn"
+            VehGui.IgnoreGuiInset = true
+            VehGui.ResetOnSpawn = false
+            VehGui.DisplayOrder = 88
+            local ok = pcall(function() VehGui.Parent = gethui and gethui() or CoreGui end)
+            if not ok or not VehGui.Parent then VehGui.Parent = LocalPlayer.PlayerGui end
+
+            local b = Instance.new("TextButton")
+            b.Size = UDim2.new(0, 56, 0, 56)
+            b.Position = UDim2.new(1, -72, 0, 250)
+            b.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+            b.BackgroundTransparency = 0.12
+            b.BorderSizePixel = 0
+            b.Font = Enum.Font.GothamBold
+            b.TextSize = 14
+            b.TextColor3 = Color3.new(1, 1, 1)
+            b.Text = "车"
+            b.Parent = VehGui
+            Instance.new("UICorner", b).CornerRadius = UDim.new(1, 0)
+            VehBtn = b
+
+            -- 两种模式：hold = 按住加速；tap = 点一下切换
+            local holding, moved, dragStart, startPos = false, false, nil, nil
+            b.InputBegan:Connect(function(i)
+                if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+                    holding, moved = true, false
+                    dragStart, startPos = i.Position, b.Position
+                    -- 按下就先加速（固定模式下也一样，固定只影响能不能拖）
+                    if Veh.mode == "hold" then Veh.startAccel() end
+                    i.Changed:Connect(function()
+                        if i.UserInputState == Enum.UserInputState.End then
+                            holding = false
+                            if Veh.mode == "hold" then
+                                Veh.stop()
+                            elseif not moved then
+                                Veh.toggle()      -- 点击模式：松手时切换
+                            end
+                        end
+                    end)
+                end
+            end)
+            b.InputChanged:Connect(function(i)
+                if not holding or Veh.pin then return end
+                if i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch then
+                    local d = i.Position - dragStart
+                    if math.abs(d.X) > 8 or math.abs(d.Y) > 8 then
+                        moved = true
+                        if Veh.mode == "hold" then Veh.stop() end   -- 拖动时先停加速
+                    end
+                    if moved then
+                        b.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+                    end
+                end
+            end)
+        end
+        VehGui.Enabled = true
+        if VehGui.Parent == nil then
+            pcall(function() VehGui.Parent = gethui and gethui() or CoreGui end)
+            if not VehGui.Parent then VehGui.Parent = LocalPlayer.PlayerGui end
+        end
+    elseif VehGui then
+        VehGui.Enabled = false
+        Veh.stop()
+    end
+end
+
+-- 主循环：持续加速
+task.spawn(function()
+    local last = os.clock()
+    while true do
+        local dt = os.clock() - last
+        last = os.clock()
+        if Veh.on then pcall(Veh.tick, math.min(dt, 0.25)) end
+        task.wait(0.05)
+    end
+end)
+
 -- 悬浮按钮的描边做成动态流光：每 60ms 换一次色相，并让渐变缓慢旋转
 do
     local function findStrokeGradient()
@@ -252,8 +451,9 @@ local GameTabs = {}          -- 游戏名 → { open = 打开合并页并显示�
 local GameBuilders = {}     -- 游戏名 → 构建函数（脚本内容，不占左侧选项）
 
 -- 原生 WindUI 写法 + 惰性构建：点开这个 tab 才执行 build(Tab)
-local function LazyTab(title, icon, build)
-    local ok, t = pcall(MainWindow.Tab, MainWindow, { Title = title, Icon = iconOf(icon) })
+local function LazyTab(title, icon, build, parent)
+    local host = parent or MainWindow
+    local ok, t = pcall(host.Tab, host, { Title = title, Icon = iconOf(icon) })
     if not ok or not t then
         notify("标签创建失败: " .. tostring(title))
         return nil
@@ -1082,8 +1282,7 @@ end)
 
 LazyTab("通用", '113313863011353', function(Tab)
 
-
-local tool = Tab:Section({ Title = "『通用』" })
+local tool = Tab:Section({ Title = "『功能』" })
 
 tool:Button({ Title = "Stepshop", Callback = function()
 loadstring(Game:HttpGet("https://bit.ly/Stepshop"))("StepLT2")
@@ -1138,10 +1337,10 @@ local pos = mouse.Hit+Vector3.new(0,2.5,0)
 pos = CFrame.new(pos.X,pos.Y,pos.Z)
 game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = pos
 end)
-tool.Parent = game.Players.LocalPlayer.Backpack
 end })
 
 tool:Button({ Title = "全游戏通用无CD(不知道是不是真的)", Callback = function()
+
 local old
 
 old = hookfunction(wait, newcclosure(function(...)
@@ -1156,56 +1355,378 @@ end))
 end })
 
 tool:Button({ Title = "爬墙", Callback = function()
-    Load("https://pastebin.com/raw/zXk4Rq2r")
+
+    loadstring(game:HttpGet("https://pastebin.com/raw/zXk4Rq2r"))()
 end })
 
 tool:Button({ Title = "加速能量条", Callback = function()
-    Load("https://raw.githubusercontent.com/cbhlyy/lyycbh/main/nengliangtiao")
+
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/cbhlyy/lyycbh/main/nengliangtiao"))()
 end })
 
 tool:Button({ Title = "飞行", Callback = function()
-    Load("https://pastebin.com/raw/U27yQRxS")
+
+    loadstring(game:HttpGet("https://pastebin.com/raw/U27yQRxS"))()
 end })
 
 tool:Button({ Title = "碰撞箱调整", Callback = function()
+
 _G["550W作者LikJ"]="xdjhadgdsrfcyefjhsadcctyseyr6432478rudghfvszhxcaheey"
-Load("https://raw.githubusercontent.com/tangxianchun/550fx/main/PZT.txt")
+loadstring(game:HttpGet("https://raw.githubusercontent.com/tangxianchun/550fx/main/PZT.txt"))()
 end })
 
 tool:Button({ Title = "光影落日余晖 V5", Callback = function()
-    Load("https://raw.githubusercontent.com/tangxianchun/550fx/main/guangy.txt")
+
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/tangxianchun/550fx/main/guangy.txt"))()
 end })
 
 tool:Button({ Title = "自瞄", Callback = function()
-Load("https://raw.githubusercontent.com/tangxianchun/550fx/main/zhimiao.txt")
+
+loadstring(game:HttpGet("https://raw.githubusercontent.com/tangxianchun/550fx/main/zhimiao.txt"))()
 end })
 
 tool:Button({ Title = "工具", Callback = function()
-        Load("https://cdn.wearedevs.net/scripts/BTools.txt")
+
+        loadstring(game:HttpGet("https://cdn.wearedevs.net/scripts/BTools.txt"))()
 end })
 
 tool:Button({ Title = "人物无敌", Callback = function()
-        Load('https://pastebin.com/raw/H3RLCWWZ')
+
+        loadstring(game:HttpGet('https://pastebin.com/raw/H3RLCWWZ'))()
 end })
 
 tool:Button({ Title = "最强透视", Callback = function()
-        Load("https://pastebin.com/raw/uw2P2fbY")
+
+        loadstring(game:HttpGet("https://pastebin.com/raw/uw2P2fbY"))()
 end })
-    
+
 tool:Button({ Title = "位置获取", Callback = function()
-        Load("https://gist.githubusercontent.com/NortherScripts/8d954211b286d051c416cc5f88b3dc5f/raw/")
+
+        loadstring(game:HttpGet("https://gist.githubusercontent.com/NortherScripts/8d954211b286d051c416cc5f88b3dc5f/raw/"))()
 end })
 
 tool:Button({ Title = "控制", Callback = function()
-        Load("https://pastebin.com/raw/XR4sGcgJ")
+
+        loadstring(game:HttpGet("https://pastebin.com/raw/XR4sGcgJ"))()
 end })
 
 tool:Button({ Title = "按键（任意选择按键", Callback = function()
-        Load("https://raw.githubusercontent.com/XNEOFF/KeyBinds/main/KeyBinds-Source.lua")
+
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/XNEOFF/KeyBinds/main/KeyBinds-Source.lua"))()
 end })
 
+-- 『车辆加速』分组（在「通用」页内）
+local vSec = Tab:Section({ Title = "『车辆加速』" })
+local vStat = vSec:Paragraph({ Title = "打开下面的开关 → 屏幕右侧出现「车」按钮 → 点它开始加速" })
+
+local function vLbl()
+    pcall(function()
+        vStat:SetTitle(("面板 %s | 固定 %s | 模式 %s | 加速 %s | 上限 %s | 加速度 %s | 抓地 %d%% | 横向 %d\n当前: %s")
+            :format(Veh.shown and "显示" or "隐藏", Veh.pin and "是" or "否",
+                Veh.mode == "tap" and "点击" or "长按", Veh.on and "开" or "关",
+                tostring(Veh.maxSpeed), tostring(Veh.accel),
+                math.floor((Veh.grip or 0) * 100), math.floor(Veh.lateral or 0), Veh.status))
+    end)
+end
+
+vSec:Toggle({
+    Title = "点击模式（开=点一下切换，关=长按才加速）",
+    Value = false,
+    Callback = function(state)
+        Veh.mode = state and "tap" or "hold"
+        if state then Veh.stop() end     -- 切到点击模式先停，避免状态混乱
+        vLbl()
+    end,
+})
+
+vSec:Toggle({
+    Title = "固定悬浮按钮（长按加速 / 防误拖）",
+    Value = false,
+    Callback = function(state)
+        Veh.pin = state
+        vLbl()
+    end,
+})
+
+vSec:Toggle({
+    Title = "显示车辆加速悬浮按钮",
+    Value = false,
+    Callback = function(state)
+        Veh.showButton(state)
+        vLbl()
+    end,
+})
+
+vSec:Toggle({
+    Title = "转向友好（保留横向速度，能拐弯）",
+    Value = true,
+    Callback = function(state)
+        Veh.steer = state
+        vLbl()
+    end,
+})
+
+vSec:Input({
+    Title = "目标速度（无上限）",
+    Placeholder = "默认 200",
+    Value = "",
+    Callback = function(v)
+        local n = tonumber(v)
+        if n and n > 0 then Veh.maxSpeed = n end
+        vLbl()
+    end,
+})
+
+vSec:Input({
+    Title = "加速度/秒（无上限）",
+    Placeholder = "默认 300",
+    Value = "",
+    Callback = function(v)
+        local n = tonumber(v)
+        if n and n > 0 then Veh.accel = n end
+        vLbl()
+    end,
+})
+
+vSec:Input({
+    Title = "横向抓地力 %（0-100）",
+    Placeholder = "默认 85",
+    Value = "",
+    Callback = function(v)
+        local n = tonumber(v)
+        if n and n >= 0 then Veh.grip = math.min(n, 100) / 100 end
+        vLbl()
+    end,
+})
+
+vSec:Input({
+    Title = "额外横向速度（无上限）",
+    Placeholder = "默认 0",
+    Value = "",
+    Callback = function(v)
+        local n = tonumber(v)
+        Veh.lateral = (n and n > 0) and n or 0
+        vLbl()
+    end,
+})
+
+vSec:Button({ Title = "立即开始 / 停止加速", Callback = function()
+    Veh.toggle()
+    vLbl()
+end })
+
+vSec:Button({ Title = "停止并清空速度", Callback = function()
+    Veh.stop()
+    vLbl()
+end })
+
+task.spawn(function()
+    while true do
+        vLbl()
+        task.wait(0.5)
+    end
+end)
+
+vLbl()
+
+
+
+
+-- 『点击器』分组（并入「通用」页）
+    -- 本页要用到的服务（主脚本头部没有这些局部名）
+    local UIS = UISvc
+    local VIM = game:GetService("VirtualInputManager")
+    local VU = game:GetService("VirtualUser")
+    local LP = LocalPlayer
+
+    local CS = {
+        on = false, picking = false,
+        x = 0, y = 0, have = false,
+        interval = 0.25,
+        method = 1,
+        hideIcon = false, noMove = true,
+        clicks = 0,
+        stat = { 0, 0, 0, 0, 0, 0 },
+        iconWas = nil,
+    }
+    local METHODS = { "VirtualUser", "VIM鼠标", "mouse1click", "firesignal", "connections", "Prompt" }
+
+    local sec = Tab:Section({ Title = "『点击器』" })
+    local status = sec:Paragraph({ Title = "取点 → 试方式 → 开始（小按钮可拖动那条已并入主面板）" })
+
+    local function upd()
+        pcall(function()
+            local st = CS.stat
+            status:SetTitle(table.concat({
+                ("状态 %s | 方式 %d %s | 已点 %d"):format(CS.on and "点击中" or "停止", CS.method, METHODS[CS.method], CS.clicks),
+                ("坐标 %s | 间隔 %.2fs"):format(CS.have and ("%d,%d"):format(CS.x, CS.y) or "未取点", CS.interval),
+                ("VU %d | VIM %d | m1 %d | signal %d | conn %d | prompt %d")
+                    :format(st[1], st[2], st[3], st[4], st[5], st[6]),
+            }, "\n"))
+        end)
+    end
+
+    local function objectsAt(x, y)
+        local out = {}
+        local pg = LP:FindFirstChild("PlayerGui")
+        if not pg then return out end
+        for _, v in ipairs(pg:GetDescendants()) do
+            if v:IsA("GuiObject") and v.Visible then
+                local p2, s2 = v.AbsolutePosition, v.AbsoluteSize
+                if s2.X > 0 and x >= p2.X and x <= p2.X + s2.X and y >= p2.Y and y <= p2.Y + s2.Y then
+                    out[#out + 1] = v
+                end
+            end
+        end
+        return out
+    end
+
+    local function nearestPrompt()
+        local ch = LP.Character
+        local root = ch and ch:FindFirstChild("HumanoidRootPart")
+        if not root then return nil end
+        local best, bestD = nil, math.huge
+        for _, v in ipairs(workspace:GetDescendants()) do
+            if v:IsA("ProximityPrompt") and v.Enabled then
+                local part = v.Parent
+                while part and not part:IsA("BasePart") do part = part.Parent end
+                if part then
+                    local d = (part.Position - root.Position).Magnitude
+                    if d <= (v.MaxActivationDistance or 10) and d < bestD then best, bestD = v, d end
+                end
+            end
+        end
+        return best
+    end
+
+    local function clickOnce()
+        local i = CS.method
+        local ok = false
+        pcall(function()
+            if i == 1 then
+                VU:ClickButton1(Vector2.new(CS.x, CS.y)); ok = true
+            elseif i == 2 then
+                if not CS.noMove then VIM:SendMouseMove(CS.x, CS.y) end
+                VIM:SendMouseButtonEvent(CS.x, CS.y, 0, true, game, 0)
+                task.wait(0.02)
+                VIM:SendMouseButtonEvent(CS.x, CS.y, 0, false, game, 0)
+                ok = true
+            elseif i == 3 then
+                if type(mouse1click) == "function" then mouse1click(); ok = true end
+            elseif i == 4 then
+                if type(firesignal) == "function" then
+                    for _, obj in ipairs(objectsAt(CS.x, CS.y)) do
+                        if obj:IsA("GuiButton") then
+                            pcall(firesignal, obj.MouseButton1Click); ok = true
+                        end
+                    end
+                end
+            elseif i == 5 then
+                if type(getconnections) == "function" then
+                    for _, obj in ipairs(objectsAt(CS.x, CS.y)) do
+                        if obj:IsA("GuiButton") then
+                            local okc, conns = pcall(getconnections, obj.MouseButton1Click)
+                            if okc and type(conns) == "table" and #conns > 0 then
+                                pcall(function()
+                                    local c = conns[1]
+                                    if type(c.Fire) == "function" then c:Fire()
+                                    elseif type(c.Function) == "function" then c.Function() end
+                                end)
+                                ok = true
+                            end
+                        end
+                    end
+                end
+            elseif i == 6 then
+                local pr = nearestPrompt()
+                if pr then
+                    pr:InputHoldBegin(); task.wait(0.05); pr:InputHoldEnd(); ok = true
+                end
+            end
+        end)
+        if ok then
+            CS.stat[i] = CS.stat[i] + 1
+            CS.clicks = CS.clicks + 1
+        end
+        upd()
+    end
+
+    -- 取点：登记下一次屏幕点击
+    local conn
+    conn = UIS.InputBegan:Connect(function(input)
+        if not CS.picking then return end
+        local t = input.UserInputType
+        if t == Enum.UserInputType.Touch or t == Enum.UserInputType.MouseButton1 then
+            local p2 = input.Position
+            CS.x, CS.y, CS.have = math.floor(p2.X), math.floor(p2.Y), true
+            CS.picking = false
+            upd()
+        end
+    end)
+
+    sec:Button({ Title = "取点（按下去再点屏幕）", Callback = function()
+        CS.picking = true
+        upd()
+    end })
+
+    sec:Button({ Title = "开始 / 停止", Callback = function()
+        if not CS.have then
+            pcall(function() status:SetTitle("先取点：点上面那个按钮，然后在屏幕上点一下目标位置") end)
+            return
+        end
+        CS.on = not CS.on
+        upd()
+    end })
+
+    sec:Button({ Title = "换点击方式", Callback = function()
+        CS.method = CS.method % #METHODS + 1
+        upd()
+    end })
+
+    sec:Button({ Title = "测一次当前方式", Callback = function() clickOnce() end })
+
+    sec:Button({ Title = "间隔 0.25s", Callback = function(b)
+        local steps = { 0.05, 0.1, 0.25, 0.5, 1, 2 }
+        local i = 1
+        for k, v in ipairs(steps) do
+            if math.abs(v - CS.interval) < 0.001 then i = k % #steps + 1 break end
+        end
+        CS.interval = steps[i]
+        pcall(function() b:SetTitle(("间隔 %.2fs"):format(CS.interval)) end)
+        upd()
+    end })
+
+    sec:Button({ Title = "不动指针：开", Callback = function(b)
+        CS.noMove = not CS.noMove
+        pcall(function() b:SetTitle(CS.noMove and "不动指针：开" or "不动指针：关") end)
+    end })
+
+    sec:Button({ Title = "清计数", Callback = function()
+        CS.clicks = 0
+        CS.stat = { 0, 0, 0, 0, 0, 0 }
+        upd()
+    end })
+
+    task.spawn(function()
+        local nextAt = os.clock()
+        while true do
+            if CS.on and CS.have and not CS.picking then
+                clickOnce()
+                nextAt = nextAt + CS.interval
+                local wait = nextAt - os.clock()
+                if wait < 0.005 then nextAt = os.clock(); wait = 0.005 end
+                task.wait(wait)
+            else
+                nextAt = os.clock()
+                task.wait(0.1)
+            end
+        end
+    end)
+
+    upd()
 
 end)
+
 
 LazyTab("键盘", '129703290115714', function(Tab)
 
