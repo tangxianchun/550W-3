@@ -182,6 +182,14 @@ local Veh = {
     cur = 0,           -- 当前速度
     steer = true,      -- 保留横向速度，保证能拐弯
     grip = 0.85,       -- 横向抓地力 0~1（越大越不打滑）
+    blend = 0.4,       -- 推力方向：0=沿速度（最好转向）1=沿车头（最贴车）
+    turnSlow = true,   -- 过弯自动降速，减少推头
+    native = true,     -- 原生模式：只改 VehicleSeat.MaxSpeed/Torque，不动速度向量
+    pauseOnTurn = true, -- 转向时暂停推力（最有效的转弯优化）
+    limitSpin = true,   -- 限制偏航角速度，防甩尾
+    maxSpin = 8,        -- 角速度上限 rad/s
+    upright = true,    -- 车身稳定：防翻车
+    gyro = nil,
     lateral = 0,       -- 额外横向速度 studs/s
     bv = nil,
     status = "空闲",
@@ -218,6 +226,7 @@ end
 
 function Veh.stop()
     if Veh.bv then pcall(function() Veh.bv:Destroy() end) Veh.bv = nil end
+    if Veh.gyro then pcall(function() Veh.gyro:Destroy() end) Veh.gyro = nil end
     Veh.cur = 0
     Veh.status = "已停止"
     Veh.on = false
@@ -227,9 +236,34 @@ end
 function Veh.tick(dt)
     if not Veh.on then return end
     local seat = vehSeat()
-    if not seat then Veh.status = "没坐载具" return end
+    if not seat then Veh.status = "没坐载具" ; return end
     local part = vehPart(seat)
-    if not part then Veh.status = "找不到车体" return end
+    if not part then Veh.status = "找不到车体" ; return end
+
+    -- ===== 原生模式：只调 VehicleSeat 的 MaxSpeed / Torque =====
+    if Veh.native then
+        if Veh.bv then pcall(function() Veh.bv:Destroy() end) Veh.bv = nil end
+        if seat:IsA("VehicleSeat") then
+            if Veh.seat ~= seat then
+                Veh.seat = seat
+                Veh.origin = { maxSpeed = seat.MaxSpeed, torque = seat.Torque }
+            end
+            local base = (Veh.origin and Veh.origin.maxSpeed) or seat.MaxSpeed
+            if not base or base <= 0 then base = 50 end
+            local baseTorque = (Veh.origin and Veh.origin.torque) or seat.Torque
+            if not baseTorque or baseTorque <= 0 then baseTorque = 20000 end
+            -- 目标速度：优先用输入框的“目标速度”，否则 基准 × 倍率
+            local target = (Veh.maxSpeed and Veh.maxSpeed > 0) and Veh.maxSpeed or (base * (Veh.factor or 1))
+            pcall(function()
+                seat.MaxSpeed = target
+                seat.Torque = baseTorque * math.max(1, Veh.factor or 1)
+            end)
+            Veh.status = ("原生 MaxSpeed %d / Torque %d"):format(math.floor(target), math.floor(seat.Torque))
+        else
+            Veh.status = "这车不是 VehicleSeat，原生模式无效"
+        end
+        return
+    end
 
     if not (Veh.bv and Veh.bv.Parent == part) then
         if Veh.bv then pcall(function() Veh.bv:Destroy() end) end
@@ -242,22 +276,38 @@ function Veh.tick(dt)
         Veh.cur = math.max(part.AssemblyLinearVelocity.Magnitude, 10)
     end
 
-    -- 方向：跟着**车头**走（而不是锁定在旧速度方向），这样打方向能拐弯
     local look = part.CFrame.LookVector
-    local fwd = Vector3.new(look.X, 0, look.Z)
-    if fwd.Magnitude < 0.1 then fwd = Vector3.new(0, 0, -1) else fwd = fwd.Unit end
+    local carFwd = Vector3.new(look.X, 0, look.Z)
+    if carFwd.Magnitude < 0.1 then carFwd = Vector3.new(0, 0, -1) else carFwd = carFwd.Unit end
 
     local v = part.AssemblyLinearVelocity
+    local velDir = Vector3.new(v.X, 0, v.Z)
+    if velDir.Magnitude > 2 then velDir = velDir.Unit else velDir = carFwd end
+
+    -- 转向判定：车头方向变化超过阈值 = 正在打方向
+    local turning = false
+    if Veh.lastFwd and Veh.lastFwd:Dot(carFwd) < 0.9995 then turning = true end
+    Veh.lastFwd = carFwd
+
+    -- 推力方向混合：0 = 沿速度（不顶转向） 1 = 沿车头（最贴车身）
+    local a = math.max(0, Veh.blend or 0)
+    local fwd = (velDir * (1 - a) + carFwd * a)
+    if fwd.Magnitude < 0.05 then fwd = carFwd else fwd = fwd.Unit end
 
     -- 持续加速：每秒 +accel，封顶 maxSpeed
     Veh.cur = math.min(Veh.maxSpeed, Veh.cur + Veh.accel * dt)
+
+    -- 过弯降速：正在打方向时把目标速度压到 60%，轮子才咬得住地面
+    if Veh.turnSlow and turning then
+        Veh.cur = math.min(Veh.cur, Veh.maxSpeed * 0.6)
+    end
 
     if Veh.steer then
         local horiz = Vector3.new(v.X, 0, v.Z)
         local lateral = horiz - fwd * horiz:Dot(fwd)
 
         -- 抓地力：按比例削掉横向速度，减少打滑
-        local g = math.clamp(Veh.grip or 0, 0, 1)
+        local g = math.max(0, Veh.grip or 0)
         if g > 0 then lateral = lateral * (1 - g) end
 
         -- 额外横向速度：沿你正在转向的那一侧多推一点
@@ -265,13 +315,49 @@ function Veh.tick(dt)
             lateral = lateral + lateral.Unit * Veh.lateral
         end
 
-        Veh.bv.Velocity = fwd * Veh.cur + lateral
+        -- 转向时暂停推力：不给轮胎添乱，方向盘立刻听话
+        local scale = 1
+        if Veh.pauseOnTurn and turning then scale = 0 end
+        Veh.bv.Velocity = fwd * (Veh.cur * scale) + lateral
     else
         Veh.bv.Velocity = fwd * Veh.cur
     end
-    Veh.status = ("%d / %d studs/s | 抓地 %d%% | 横向 +%d"):format(
+
+    -- 限制偏航角速度：防止甩尾/打转，让过弯更线性
+    if Veh.limitSpin then
+        pcall(function()
+            local av = part.AssemblyAngularVelocity
+            local lim = Veh.maxSpin or 8
+            local y = math.clamp(av.Y, -lim, lim)
+            if math.abs(av.Y - y) > 0.05 then
+                part.AssemblyAngularVelocity = Vector3.new(av.X, y, av.Z)
+            end
+        end)
+    end
+    -- 车身稳定：防止翻车/侧翻，操控更稳
+    if Veh.upright then
+        if not (Veh.gyro and Veh.gyro.Parent == part) then
+            if Veh.gyro then pcall(function() Veh.gyro:Destroy() end) end
+            local g = Instance.new("BodyGyro")
+            g.Name = "X3_Upright"
+            g.MaxTorque = Vector3.new(6e4, 0, 6e4)
+            g.P = 4000
+            g.D = 200
+            g.Parent = part
+            Veh.gyro = g
+        end
+        local pos = part.Position
+        Veh.gyro.CFrame = CFrame.lookAt(pos, pos + carFwd)
+    elseif Veh.gyro then
+        pcall(function() Veh.gyro:Destroy() end)
+        Veh.gyro = nil
+    end
+
+    Veh.status = ("%d / %d studs/s | 抓地 %d%% | 横向 +%d | 顺滑 %d%%"):format(
         math.floor(Veh.cur), math.floor(Veh.maxSpeed),
-        math.floor((Veh.grip or 0) * 100), math.floor(Veh.lateral or 0))
+        math.floor((Veh.grip or 0) * 100), math.floor(Veh.lateral or 0),
+        math.floor((Veh.blend or 0) * 100))
+        .. (Veh.upright and " | 稳定" or "")
 end
 
 function Veh.toggle()
@@ -1470,13 +1556,23 @@ local vStat = vSec:Paragraph({ Title = "打开下面的开关 → 屏幕右侧�
 
 local function vLbl()
     pcall(function()
-        vStat:SetTitle(("面板 %s | 固定 %s | 模式 %s | 加速 %s | 上限 %s | 加速度 %s | 抓地 %d%% | 横向 %d\n当前: %s")
+        vStat:SetTitle(("面板 %s | 固定 %s | %s | 加速 %s | 上限 %s | 加速度 %s | 抓地 %d%% | 横向 %d\n当前: %s")
             :format(Veh.shown and "显示" or "隐藏", Veh.pin and "是" or "否",
-                Veh.mode == "tap" and "点击" or "长按", Veh.on and "开" or "关",
+                Veh.native and "原生模式" or (Veh.mode == "tap" and "点击" or "长按"), Veh.on and "开" or "关",
                 tostring(Veh.maxSpeed), tostring(Veh.accel),
                 math.floor((Veh.grip or 0) * 100), math.floor(Veh.lateral or 0), Veh.status))
     end)
 end
+
+vSec:Toggle({
+    Title = "原生模式（只改 MaxSpeed/Torque，转向完全不受影响）",
+    Value = true,
+    Callback = function(state)
+        Veh.native = state
+        if state and Veh.bv then pcall(function() Veh.bv:Destroy() end) Veh.bv = nil end
+        vLbl()
+    end,
+})
 
 vSec:Toggle({
     Title = "点击模式（开=点一下切换，关=长按才加速）",
@@ -1538,12 +1634,71 @@ vSec:Input({
 })
 
 vSec:Input({
-    Title = "横向抓地力 %（0-100）",
+    Title = "转向顺滑度 %（0=沿速度最好拐弯，越大越贴车头，无上限）",
+    Placeholder = "默认 40",
+    Value = "",
+    Callback = function(v)
+        local n = tonumber(v)
+        if n and n >= 0 then Veh.blend = n / 100 end
+        vLbl()
+    end,
+})
+
+vSec:Toggle({
+    Title = "转向时暂停推力（转弯最顺的一项）",
+    Value = true,
+    Callback = function(state)
+        Veh.pauseOnTurn = state
+        vLbl()
+    end,
+})
+
+vSec:Toggle({
+    Title = "限制转向角速度（防甩尾/打转）",
+    Value = true,
+    Callback = function(state)
+        Veh.limitSpin = state
+        vLbl()
+    end,
+})
+
+vSec:Input({
+    Title = "角速度上限 rad/s（默认 8，越小越稳）",
+    Placeholder = "8",
+    Value = "",
+    Callback = function(v)
+        local n = tonumber(v)
+        if n and n > 0 then Veh.maxSpin = n end
+        vLbl()
+    end,
+})
+
+vSec:Toggle({
+    Title = "车身稳定（防翻车 / 过坡更稳）",
+    Value = true,
+    Callback = function(state)
+        Veh.upright = state
+        if not state and Veh.gyro then pcall(function() Veh.gyro:Destroy() end) Veh.gyro = nil end
+        vLbl()
+    end,
+})
+
+vSec:Toggle({
+    Title = "过弯自动降速（转向时压到 60% 速度）",
+    Value = true,
+    Callback = function(state)
+        Veh.turnSlow = state
+        vLbl()
+    end,
+})
+
+vSec:Input({
+    Title = "横向抓地力 %（无上限，100 以上为超抓地）",
     Placeholder = "默认 85",
     Value = "",
     Callback = function(v)
         local n = tonumber(v)
-        if n and n >= 0 then Veh.grip = math.min(n, 100) / 100 end
+        if n and n >= 0 then Veh.grip = n / 100 end
         vLbl()
     end,
 })
