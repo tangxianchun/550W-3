@@ -194,10 +194,7 @@ function Veh.startAccel()
     Veh.on = true
     Veh.cur = 0
     Veh.status = "启动中"
-    if VehBtn then
-        VehBtn.BackgroundColor3 = Color3.fromRGB(70, 150, 70)
-        VehBtn.Text = "车 ON"
-    end
+    if Veh.paintBtn then pcall(Veh.paintBtn) end
 end
 
 local VehGui, VehBtn, VehLoop
@@ -224,7 +221,7 @@ function Veh.stop()
     Veh.cur = 0
     Veh.status = "已停止"
     Veh.on = false
-    if VehBtn then VehBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 70) VehBtn.Text = "车" end
+    if Veh.paintBtn then pcall(Veh.paintBtn) end
 end
 
 function Veh.tick(dt)
@@ -300,53 +297,105 @@ function Veh.showButton(on)
             local ok = pcall(function() VehGui.Parent = gethui and gethui() or CoreGui end)
             if not ok or not VehGui.Parent then VehGui.Parent = LocalPlayer.PlayerGui end
 
+            -- ===== 悬浮按钮（新样式：大圆角 + 描边 + 长按/点击）=====
             local b = Instance.new("TextButton")
-            b.Size = UDim2.new(0, 56, 0, 56)
-            b.Position = UDim2.new(1, -72, 0, 250)
-            b.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
-            b.BackgroundTransparency = 0.12
+            b.Name = "VehButton"
+            b.Size = UDim2.new(0, 76, 0, 76)              -- 做大，命中面积更足
+            b.Position = UDim2.new(1, -92, 0, 250)
+            b.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
+            b.BackgroundTransparency = 0.05
             b.BorderSizePixel = 0
-            b.Font = Enum.Font.GothamBold
-            b.TextSize = 14
+            b.Font = Enum.Font.GothamBlack
+            b.TextSize = 15
             b.TextColor3 = Color3.new(1, 1, 1)
-            b.Text = "车"
+            b.Text = "加速"
+            b.AutoButtonColor = false                      -- 自己控制颜色，避免按下闪一下像没反应
+            b.Active = true
+            b.Selectable = false
             b.Parent = VehGui
             Instance.new("UICorner", b).CornerRadius = UDim.new(1, 0)
-            VehBtn = b
 
-            -- 两种模式：hold = 按住加速；tap = 点一下切换
-            local holding, moved, dragStart, startPos = false, false, nil, nil
+            local stroke = Instance.new("UIStroke")
+            stroke.Thickness = 2
+            stroke.Color = Color3.fromRGB(120, 220, 140)
+            stroke.Transparency = 0.25
+            stroke.Parent = b
+
+            -- 中间那个小灯
+            local dot = Instance.new("Frame")
+            dot.Size = UDim2.new(0, 12, 0, 12)
+            dot.Position = UDim2.new(0.5, -6, 0, 10)
+            dot.BackgroundColor3 = Color3.fromRGB(90, 90, 100)
+            dot.BorderSizePixel = 0
+            dot.Parent = b
+            Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
+
+            VehBtn = b
+            Veh.dot = dot
+            Veh.stroke = stroke
+
+            -- 长按 / 点击：优先用 MouseButton1Down/Up（比 InputBegan 稳，按键不会漏）
+            local downAt = 0
+            local dragStart, startPos, moved = nil, nil, false
+
+            local function pressStart()
+                downAt = os.clock()
+                moved = false
+                dragStart, startPos = nil, b.Position
+                if Veh.mode == "hold" then Veh.startAccel() end
+            end
+
+            local function pressEnd()
+                if Veh.mode == "hold" then
+                    Veh.stop()
+                else
+                    -- 点击模式：短按切换（长按拖动不算）
+                    if not moved and os.clock() - downAt < 2 then Veh.toggle() end
+                end
+            end
+
+            b.MouseButton1Down:Connect(function() pcall(pressStart) end)
+            b.MouseButton1Up:Connect(function() pcall(pressEnd) end)
+
+            -- 拖动（固定模式下不拖）
             b.InputBegan:Connect(function(i)
-                if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-                    holding, moved = true, false
-                    dragStart, startPos = i.Position, b.Position
-                    -- 按下就先加速（固定模式下也一样，固定只影响能不能拖）
-                    if Veh.mode == "hold" then Veh.startAccel() end
-                    i.Changed:Connect(function()
-                        if i.UserInputState == Enum.UserInputState.End then
-                            holding = false
-                            if Veh.mode == "hold" then
-                                Veh.stop()
-                            elseif not moved then
-                                Veh.toggle()      -- 点击模式：松手时切换
-                            end
-                        end
-                    end)
+                if Veh.pin then return end
+                if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+                    dragStart = i.Position
+                    startPos = b.Position
                 end
             end)
-            b.InputChanged:Connect(function(i)
-                if not holding or Veh.pin then return end
+            UISvc.InputChanged:Connect(function(i)
+                if Veh.pin or not dragStart then return end
                 if i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch then
                     local d = i.Position - dragStart
                     if math.abs(d.X) > 8 or math.abs(d.Y) > 8 then
                         moved = true
-                        if Veh.mode == "hold" then Veh.stop() end   -- 拖动时先停加速
-                    end
-                    if moved then
+                        if Veh.mode == "hold" then Veh.stop() end
                         b.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
                     end
                 end
             end)
+            UISvc.InputEnded:Connect(function()
+                dragStart = nil
+            end)
+
+            -- 颜色/灯光联动
+            Veh.paintBtn = function()
+                if not (b and b.Parent) then return end
+                if Veh.on then
+                    b.BackgroundColor3 = Color3.fromRGB(46, 160, 74)
+                    b.Text = "加速中"
+                    if dot then dot.BackgroundColor3 = Color3.fromRGB(180, 255, 190) end
+                    if stroke then stroke.Color = Color3.fromRGB(200, 255, 210) stroke.Transparency = 0.1 end
+                else
+                    b.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
+                    b.Text = "加速"
+                    if dot then dot.BackgroundColor3 = Color3.fromRGB(90, 90, 100) end
+                    if stroke then stroke.Color = Color3.fromRGB(120, 220, 140) stroke.Transparency = 0.35 end
+                end
+            end
+            Veh.paintBtn()
         end
         VehGui.Enabled = true
         if VehGui.Parent == nil then
