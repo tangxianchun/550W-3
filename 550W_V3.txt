@@ -878,6 +878,524 @@ end })
 bin:Toggle({ Title = "游戏信息(关不了)", Flag = "game_info", Value = false, Callback = function(state)
         Load("https://raw.githubusercontent.com/boyscp/scriscriptsc/main/bbn.lua")
     end })
+
+-- ================= NPC 子弹追踪 =================
+local npcSec = Tab:Section({ Title = "『NPC 子弹追踪』" })
+local npcStat = npcSec:Paragraph({ Title = "开启后自动把视角锁到最近的 NPC，可配合自动开火" })
+
+local npcOn, npcFire = false, false
+local npcRange = 300
+local npcTargetName = "无"
+
+local function isNPC(model)
+    if not model:IsA("Model") then return false end
+    local hum = model:FindFirstChildOfClass("Humanoid")
+    if not hum or hum.Health <= 0 then return false end
+    -- 排除玩家角色
+    local plr = Players:GetPlayerFromCharacter(model)
+    if plr then return false end
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p.Character == model then return false end
+    end
+    return true
+end
+
+local function findNearestNPC()
+    local ch = LocalPlayer.Character
+    local root = ch and ch:FindFirstChild("HumanoidRootPart")
+    if not root then return nil end
+    local best, bestD = nil, npcRange
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        if obj:IsA("Model") and isNPC(obj) then
+            local hrp = obj:FindFirstChild("HumanoidRootPart") or obj:FindFirstChild("Head")
+            if hrp then
+                local d = (hrp.Position - root.Position).Magnitude
+                if d < bestD then best, bestD = obj, d end
+            end
+        end
+    end
+    return best, bestD
+end
+
+-- 瞄准方式：1 视角锁定 / 2 只动鼠标 / 3 只转角色 / 4 不瞄准
+local npcAimMode = 1
+local AIM_NAMES = { "视角", "鼠标", "角色", "不瞄" }
+
+local function aimAt(model)
+    if npcAimMode == 4 then return end
+    local cam = workspace.CurrentCamera
+    local ch = LocalPlayer.Character
+    local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+    local aimPart = model and (model:FindFirstChild("Head") or model:FindFirstChild("HumanoidRootPart"))
+    if not aimPart then return end
+
+    if npcAimMode == 1 and cam then
+        -- 转视角（最不容易被服务器判异常）
+        pcall(function() cam.CFrame = CFrame.lookAt(cam.CFrame.Position, aimPart.Position) end)
+    elseif npcAimMode == 2 and cam then
+        -- 只把鼠标移到目标在屏幕上的位置，视角不动
+        pcall(function()
+            local sp = cam:WorldToViewportPoint(aimPart.Position)
+            if sp.Z > 0 then
+                game:GetService("VirtualInputManager"):SendMouseMove(sp.X, sp.Y)
+            end
+        end)
+    elseif npcAimMode == 3 and hrp then
+        -- 只转角色朝向，镜头随便你看
+        pcall(function()
+            local pos = hrp.Position
+            local look = Vector3.new(aimPart.Position.X, pos.Y, aimPart.Position.Z)
+            if (look - pos).Magnitude > 0.1 then
+                hrp.CFrame = CFrame.lookAt(pos, look)
+            end
+        end)
+    end
+end
+
+local function fireOnce()
+    pcall(function()
+        local ch = LocalPlayer.Character
+        local tool = ch and ch:FindFirstChildWhichIsA("Tool")
+        if tool then
+            tool:Activate()
+        elseif type(mouse1click) == "function" then
+            mouse1click()
+        else
+            game:GetService("VirtualInputManager"):SendMouseButtonEvent(
+                workspace.CurrentCamera.ViewportSize.X / 2,
+                workspace.CurrentCamera.ViewportSize.Y / 2,
+                0, true, game, 0)
+            game:GetService("VirtualInputManager"):SendMouseButtonEvent(
+                workspace.CurrentCamera.ViewportSize.X / 2,
+                workspace.CurrentCamera.ViewportSize.Y / 2,
+                0, false, game, 0)
+        end
+    end)
+end
+
+npcSec:Toggle({
+    Title = "NPC 子弹追踪（自动锁视角）",
+    Value = false,
+    Callback = function(state)
+        npcOn = state
+        pcall(function() npcStat:SetTitle(state and "追踪开启，正在锁定最近的 NPC" or "追踪已关闭") end)
+    end,
+})
+
+npcSec:Button({ Title = "瞄准方式：视角（点我切换 视角/鼠标/角色/不瞄）", Callback = function(b)
+    npcAimMode = npcAimMode % 4 + 1
+    pcall(function()
+        b:SetTitle(("瞄准方式：%s（点我切换）"):format(AIM_NAMES[npcAimMode]))
+    end)
+end })
+
+npcSec:Toggle({
+    Title = "自动开火（锁住目标后连发）",
+    Value = false,
+    Callback = function(state) npcFire = state end,
+})
+
+npcSec:Input({
+    Title = "最大锁定距离（默认 300）",
+    Placeholder = "300",
+    Value = "",
+    Callback = function(v)
+        local n = tonumber(v)
+        if n and n > 0 then npcRange = n end
+    end,
+})
+
+npcSec:Button({ Title = "立即锁定最近的 NPC", Callback = function()
+    local m, d = findNearestNPC()
+    if m then
+        aimAt(m)
+        pcall(function() npcStat:SetTitle(("锁定 %s（%.0f 格）"):format(m.Name, d or 0)) end)
+    else
+        pcall(function() npcStat:SetTitle("附近没有 NPC") end)
+    end
+end })
+
+task.spawn(function()
+    while true do
+        if npcOn then
+            local m, d = findNearestNPC()
+            if m then
+                aimAt(m)
+                npcTargetName = m.Name
+                if npcFire then fireOnce() end
+                pcall(function()
+                    npcStat:SetTitle(("%s %.0f 格%s"):format(npcTargetName, d or 0, npcFire and " · 开火中" or ""))
+                end)
+            else
+                npcTargetName = "无"
+                pcall(function() npcStat:SetTitle("范围内没有 NPC") end)
+            end
+            task.wait(npcFire and 0.12 or 0.1)
+        else
+            task.wait(0.3)
+        end
+    end
+end)
+
+-- ================= The Gorge 怪物追踪 =================
+local gorgeSec = Tab:Section({ Title = "『The Gorge 怪物追踪』" })
+local gStat = gorgeSec:Paragraph({ Title = "The Gorge（10775637246）专用：自动锁怪，可自动开火" })
+
+local CSvc = game:GetService("CollectionService")
+local VIMSvc = game:GetService("VirtualInputManager")
+local gOn, gFire, gWall, gHL = false, false, true, true
+local gTargetName, gDist, gHp = "无", 0, 0
+local gHLobj, gHLfolder = nil, nil
+
+local FOLDER_HINTS = { "monster", "monsters", "zombie", "zombies", "enemy", "enemies",
+                       "mob", "mobs", "creature", "creatures", "fog", "horde" }
+local TAG_HINTS = { "Monster", "Zombie", "Enemy", "Mob", "Creature", "Hostile" }
+
+local function gIsPlayerChar(m)
+    if Players:GetPlayerFromCharacter(m) then return true end
+    for _, pl in ipairs(Players:GetPlayers()) do
+        if pl.Character == m then return true end
+    end
+    return false
+end
+
+local function gAlive(m)
+    if not (m and m:IsA("Model")) then return false end
+    local hum = m:FindFirstChildOfClass("Humanoid")
+    if not hum or hum.Health <= 0 then return false end
+    if gIsPlayerChar(m) then return false end
+    return true
+end
+
+local function gFindAll()
+    local out, seen = {}, {}
+    for _, tag in ipairs(TAG_HINTS) do
+        local ok, list = pcall(function() return CSvc:GetTagged(tag) end)
+        if ok and list then
+            for _, v in ipairs(list) do
+                if gAlive(v) and not seen[v] then seen[v] = true; out[#out + 1] = v end
+            end
+        end
+    end
+    for _, c in ipairs(workspace:GetChildren()) do
+        local n = c.Name:lower()
+        for _, h in ipairs(FOLDER_HINTS) do
+            if n:find(h, 1, true) then
+                for _, v in ipairs(c:GetChildren()) do
+                    if gAlive(v) and not seen[v] then seen[v] = true; out[#out + 1] = v end
+                end
+                break
+            end
+        end
+    end
+    if #out == 0 then
+        local cnt = 0
+        for _, v in ipairs(workspace:GetDescendants()) do
+            cnt = cnt + 1
+            if cnt > 8000 then break end
+            if v:IsA("Model") and gAlive(v) and not seen[v] then seen[v] = true; out[#out + 1] = v end
+        end
+    end
+    return out
+end
+
+local function gRoot()
+    local ch = LocalPlayer.Character
+    return ch and ch:FindFirstChild("HumanoidRootPart")
+end
+
+local function gLOS(fromPos, part)
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.FilterDescendantsInstances = { LocalPlayer.Character }
+    local hit = workspace:Raycast(fromPos, part.Position - fromPos, params)
+    if not hit then return true end
+    return (hit.Position - part.Position).Magnitude < 3
+end
+
+local function gNearest()
+    local root = gRoot()
+    if not root then return nil end
+    local list = gFindAll()
+    local best, bestD, any, anyD = nil, 400, nil, 400
+    for _, m in ipairs(list) do
+        local part = m:FindFirstChild("Head") or m:FindFirstChild("HumanoidRootPart")
+        if part then
+            local d = (part.Position - root.Position).Magnitude
+            if d < anyD then any, anyD = m, d end
+            if (gWall or gLOS(root.Position, part)) and d < bestD then best, bestD = m, d end
+        end
+    end
+    return best or any, bestD or anyD, #list
+end
+
+local gAimMode = 1
+local G_AIM_NAMES = { "视角", "鼠标", "角色", "不瞄" }
+
+local function gAim(m)
+    if gAimMode == 4 then return end
+    local cam = workspace.CurrentCamera
+    local ch = LocalPlayer.Character
+    local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+    local part = m and (m:FindFirstChild("Head") or m:FindFirstChild("HumanoidRootPart"))
+    if not part then return end
+    if gAimMode == 1 and cam then
+        pcall(function() cam.CFrame = CFrame.lookAt(cam.CFrame.Position, part.Position) end)
+    elseif gAimMode == 2 and cam then
+        pcall(function()
+            local sp = cam:WorldToViewportPoint(part.Position)
+            if sp.Z > 0 then VIMSvc:SendMouseMove(sp.X, sp.Y) end
+        end)
+    elseif gAimMode == 3 and hrp then
+        pcall(function()
+            local pos = hrp.Position
+            local look = Vector3.new(part.Position.X, pos.Y, part.Position.Z)
+            if (look - pos).Magnitude > 0.1 then hrp.CFrame = CFrame.lookAt(pos, look) end
+        end)
+    end
+end
+
+local function gFireOnce()
+    pcall(function()
+        local ch = LocalPlayer.Character
+        local tool = ch and ch:FindFirstChildWhichIsA("Tool")
+        if tool then tool:Activate() return end
+        if type(mouse1click) == "function" then mouse1click() return end
+        local cam = workspace.CurrentCamera
+        local vp = cam and cam.ViewportSize or Vector2.new(800, 600)
+        VIMSvc:SendMouseButtonEvent(vp.X / 2, vp.Y / 2, 0, true, game, 0)
+        task.wait(0.02)
+        VIMSvc:SendMouseButtonEvent(vp.X / 2, vp.Y / 2, 0, false, game, 0)
+    end)
+end
+
+local function gPaintHL(m)
+    if not gHL then
+        if gHLobj then pcall(function() gHLobj:Destroy() end) gHLobj = nil end
+        return
+    end
+    if not gHLfolder then
+        gHLfolder = Instance.new("Folder")
+        gHLfolder.Name = "Gorge_HL"
+        local ok, g2 = pcall(function() return gethui and gethui() end)
+        gHLfolder.Parent = (ok and g2) or LocalPlayer:WaitForChild("PlayerGui")
+    end
+    if not gHLobj then
+        gHLobj = Instance.new("Highlight")
+        gHLobj.FillColor = Color3.fromRGB(255, 60, 60)
+        gHLobj.OutlineColor = Color3.fromRGB(255, 255, 255)
+        gHLobj.FillTransparency = 0.6
+        gHLobj.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+        gHLobj.Parent = gHLfolder
+    end
+    if gHLobj.Adornee ~= m then gHLobj.Adornee = m end
+end
+
+gorgeSec:Toggle({
+    Title = "追踪怪物（锁最近的目标）",
+    Value = false,
+    Callback = function(st) gOn = st end,
+})
+
+gorgeSec:Button({ Title = "瞄准方式：视角（点我切换 视角/鼠标/角色/不瞄）", Callback = function(b)
+    gAimMode = gAimMode % 4 + 1
+    pcall(function()
+        b:SetTitle(("瞄准方式：%s（点我切换）"):format(G_AIM_NAMES[gAimMode]))
+    end)
+end })
+
+gorgeSec:Toggle({
+    Title = "自动开火",
+    Value = false,
+    Callback = function(st) gFire = st end,
+})
+
+gorgeSec:Toggle({
+    Title = "穿墙（关掉只打视线内）",
+    Value = true,
+    Callback = function(st) gWall = st end,
+})
+
+gorgeSec:Toggle({
+    Title = "目标高亮",
+    Value = true,
+    Callback = function(st) gHL = st; if not st and gHLobj then pcall(function() gHLobj:Destroy() end) gHLobj = nil end end,
+})
+
+gorgeSec:Button({ Title = "锁定并打一枪（测试）", Callback = function()
+    local m, d, n = gNearest()
+    if m then
+        gAim(m); gFireOnce()
+        gTargetName, gDist = m.Name, d or 0
+    else
+        gTargetName, gDist = ("没有怪（候选 %d）"):format(n or 0), 0
+    end
+end })
+
+task.spawn(function()
+    while true do
+        if gOn then
+            local m, d, n = gNearest()
+            if m then
+                gAim(m); gPaintHL(m)
+                gTargetName, gDist = m.Name, d or 0
+                local hum = m:FindFirstChildOfClass("Humanoid")
+                gHp = hum and math.floor(hum.Health) or 0
+                if gFire then gFireOnce() end
+            else
+                gTargetName, gDist = ("范围内没有怪（候选 %d）"):format(n or 0), 0
+                if gHLobj then gHLobj.Adornee = nil end
+            end
+            pcall(function()
+                gStat:SetTitle(("目标 %s | 距离 %d | 血量 %d"):format(gTargetName, gDist, gHp))
+            end)
+            task.wait(gFire and 0.12 or 0.15)
+        else
+            task.wait(0.3)
+        end
+    end
+end)
+
+-- ================= 子弹追踪（改写弹道，让子弹自己拐弯） =================
+local btSec = Tab:Section({ Title = "『子弹追踪』" })
+btSec:Paragraph({ Title = "拦截附近的飞行弹体，把它的速度方向改成指向目标（对客户端模拟的弹道有效）" })
+local btStatPara = btSec:Paragraph({ Title = "状态：未开启" })
+
+local btOn, btPlayer = false, false
+local btSpeedMin = 60          -- 判定为“子弹”的最低速度
+local btAimHeight = 2          -- 瞄头还是瞄身体
+local btCount = 0
+local btStatus = "未开启"
+
+local function btTarget()
+    local ch = LocalPlayer.Character
+    local root = ch and ch:FindFirstChild("HumanoidRootPart")
+    if not root then return nil end
+    local best, bestD = nil, 600
+
+    if btPlayer then
+        for _, pl in ipairs(Players:GetPlayers()) do
+            if pl ~= LocalPlayer then
+                local r = pl.Character and pl.Character:FindFirstChild("HumanoidRootPart")
+                if r then
+                    local d = (r.Position - root.Position).Magnitude
+                    if d < bestD then best, bestD = r, d end
+                end
+            end
+        end
+    else
+        for _, obj in ipairs(workspace:GetDescendants()) do
+            if obj:IsA("Model") then
+                local hum = obj:FindFirstChildOfClass("Humanoid")
+                if hum and hum.Health > 0 and not Players:GetPlayerFromCharacter(obj) then
+                    local r = obj:FindFirstChild("Head") or obj:FindFirstChild("HumanoidRootPart")
+                    if r then
+                        local d = (r.Position - root.Position).Magnitude
+                        if d < bestD then best, bestD = r, d end
+                    end
+                end
+            end
+        end
+    end
+    return best, bestD
+end
+
+local function btIsProjectile(part)
+    if not part:IsA("BasePart") then return false end
+    if part.Anchored then return false end
+    local ch = LocalPlayer.Character
+    if ch and part:IsDescendantOf(ch) then return false end
+    local v = part.AssemblyLinearVelocity
+    if v.Magnitude < btSpeedMin then return false end
+    local sz = part.Size
+    if math.max(sz.X, sz.Y, sz.Z) > 6 then return false end
+    return true
+end
+
+local function btSteer()
+    local target, dist = btTarget()
+    if not target then
+        btCount = 0
+        btStatus = "没有目标"
+        return
+    end
+    local aimPos = target.Position + Vector3.new(0, btAimHeight, 0)
+    local n = 0
+    for _, v in ipairs(workspace:GetDescendants()) do
+        if v:IsA("BasePart") and btIsProjectile(v) then
+            local speed = v.AssemblyLinearVelocity.Magnitude
+            pcall(function()
+                local dir = (aimPos - v.Position)
+                if dir.Magnitude > 0.1 then
+                    v.AssemblyLinearVelocity = dir.Unit * speed
+                    if v:FindFirstChildWhichIsA("BodyVelocity") then
+                        local bv = v:FindFirstChildWhichIsA("BodyVelocity")
+                        bv.Velocity = dir.Unit * speed
+                    end
+                end
+            end)
+            n = n + 1
+        end
+    end
+    btCount = n
+    btStatus = n > 0 and ("正在导引 %d 发 → 距离 %d"):format(n, math.floor(dist or 0)) or "附近没有飞行弹体"
+end
+
+btSec:Toggle({
+    Title = "子弹追踪（把弹道拐向目标）",
+    Value = false,
+    Callback = function(st)
+        btOn = st
+    end,
+})
+
+btSec:Toggle({
+    Title = "目标类型：玩家（关=怪物/NPC）",
+    Value = false,
+    Callback = function(st)
+        btPlayer = st
+    end,
+})
+
+btSec:Input({
+    Title = "弹体最低速度（默认 60，低于此不算子弹）",
+    Placeholder = "60",
+    Value = "",
+    Callback = function(v)
+        local n = tonumber(v)
+        if n and n > 0 then btSpeedMin = n end
+    end,
+})
+
+btSec:Input({
+    Title = "瞄准高度偏移（默认 2，0=瞄脚，5=瞄头）",
+    Placeholder = "2",
+    Value = "",
+    Callback = function(v)
+        local n = tonumber(v)
+        if n then btAimHeight = n end
+    end,
+})
+
+btSec:Button({ Title = "手动导引一次（立即把所有弹体拐向目标）", Callback = function()
+    pcall(btSteer)
+end })
+
+task.spawn(function()
+    while true do
+        if btOn then
+            pcall(btSteer)
+            pcall(function()
+                btStatPara:SetTitle(("状态：%s"):format(btStatus))
+            end)
+            task.wait(0.05)
+        else
+            task.wait(0.3)
+        end
+    end
+end)
+
+
     
 --[[
 local Tab = Tab("人物设置",'6035145364')
@@ -2304,6 +2822,206 @@ LazyTab("传送", '73117402515775', function(Tab)
         while true do
             if follow and selected then pcall(tpTo, selected) end
             task.wait(0.25)
+        end
+    end)
+
+    -- ================= 点击传送 =================
+    local ctSec = Tab:Section({ Title = "『点击传送』" })
+    local ctStat = ctSec:Paragraph({ Title = "打开下面的开关，然后在场景里点地面/物体，就传过去" })
+
+    local clickMode = false
+    local landOffset = 3
+
+    local function myHrp()
+        local ch = LocalPlayer.Character
+        return ch and ch:FindFirstChild("HumanoidRootPart")
+    end
+
+    local function tpToPoint(pos)
+        local hrp = myHrp()
+        if not hrp then return false end
+        pcall(function()
+            hrp.CFrame = CFrame.new(pos + Vector3.new(0, landOffset, 0))
+            hrp.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+        end)
+        return true
+    end
+
+    local function clickTeleport(x, y)
+        local cam = workspace.CurrentCamera
+        if not cam then return false end
+        local ray = cam:ScreenPointToRay(x, y)
+        local params = RaycastParams.new()
+        params.FilterType = Enum.RaycastFilterType.Exclude
+        params.FilterDescendantsInstances = { LocalPlayer.Character }
+        local hit = workspace:Raycast(ray.Origin, ray.Direction * 5000, params)
+        if not hit then
+            pcall(function() ctStat:SetTitle("这一下没打到东西（对着地面点）") end)
+            return false
+        end
+        if tpToPoint(hit.Position) then
+            pcall(function()
+                ctStat:SetTitle(("已传送到 %.0f, %.0f, %.0f"):format(hit.Position.X, hit.Position.Y, hit.Position.Z))
+            end)
+            return true
+        end
+        return false
+    end
+
+    ctSec:Toggle({
+        Title = "点击传送模式（点场景即传送）",
+        Value = false,
+        Callback = function(state)
+            clickMode = state
+            pcall(function()
+                ctStat:SetTitle(state and "模式已开启：点场景任意位置" or "模式已关闭")
+            end)
+        end,
+    })
+
+    ctSec:Input({
+        Title = "落点高度偏移（正数=更高，默认 3）",
+        Placeholder = "3",
+        Value = "",
+        Callback = function(v)
+            local n = tonumber(v)
+            if n then landOffset = n end
+        end,
+    })
+
+    ctSec:Button({ Title = "传送到准星所指（不用点屏幕）", Callback = function()
+        local cam = workspace.CurrentCamera
+        if not cam then return end
+        local vp = cam.ViewportSize
+        clickTeleport(vp.X / 2, vp.Y / 2)
+    end })
+
+    ctSec:Button({ Title = "生成「点击传送」工具（放背包）", Callback = function()
+        local bp = LocalPlayer:FindFirstChild("Backpack")
+        if not bp then
+            pcall(function() ctStat:SetTitle("找不到背包") end)
+            return
+        end
+        local old = bp:FindFirstChild("点击传送")
+        if old then old:Destroy() end
+        local tool = Instance.new("Tool")
+        tool.Name = "点击传送"
+        tool.RequiresHandle = false
+        tool.CanBeDropped = false
+        local mouse = LocalPlayer:GetMouse()
+        tool.Activated:Connect(function()
+            pcall(function()
+                local p = mouse.Hit.Position
+                tpToPoint(p)
+            end)
+        end)
+        tool.Parent = bp
+        pcall(function() ctStat:SetTitle("已生成，装备后点地面即可传送") end)
+    end })
+
+    -- ===== 瞬移悬浮按钮（可拖动，点一下开关「点击传送模式」）=====
+    local tpGui, tpBtn, tpShowing = nil, nil, false
+
+    local function paintTpBtn()
+        if not (tpBtn and tpBtn.Parent) then return end
+        if clickMode then
+            tpBtn.BackgroundColor3 = Color3.fromRGB(70, 150, 200)
+            tpBtn.Text = "瞬ON"
+        else
+            tpBtn.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
+            tpBtn.Text = "瞬"
+        end
+    end
+
+    local function showTpButton(on)
+        tpShowing = on
+        if on then
+            if not tpGui then
+                tpGui = Instance.new("ScreenGui")
+                tpGui.Name = "XY_TpBtn"
+                tpGui.IgnoreGuiInset = true
+                tpGui.ResetOnSpawn = false
+                tpGui.DisplayOrder = 88
+                local hosted = pcall(function() tpGui.Parent = gethui and gethui() or CoreGui end)
+                if not hosted or not tpGui.Parent then tpGui.Parent = LocalPlayer.PlayerGui end
+
+                local b = Instance.new("TextButton")
+                b.Size = UDim2.new(0, 62, 0, 62)
+                b.Position = UDim2.new(1, -78, 0, 330)
+                b.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
+                b.BackgroundTransparency = 0.08
+                b.BorderSizePixel = 0
+                b.Font = Enum.Font.GothamBold
+                b.TextSize = 14
+                b.TextColor3 = Color3.new(1, 1, 1)
+                b.Text = "瞬"
+                b.AutoButtonColor = false
+                b.Parent = tpGui
+                Instance.new("UICorner", b).CornerRadius = UDim.new(1, 0)
+                local st = Instance.new("UIStroke")
+                st.Thickness = 2
+                st.Color = Color3.fromRGB(120, 190, 230)
+                st.Transparency = 0.3
+                st.Parent = b
+                tpBtn = b
+
+                -- 拖动（阈值 8px，拖动不触发开关）
+                local dragging, moved, dragStart, startPos = false, false, nil, nil
+                b.InputBegan:Connect(function(i)
+                    if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+                        dragging, moved = true, false
+                        dragStart, startPos = i.Position, b.Position
+                        i.Changed:Connect(function()
+                            if i.UserInputState == Enum.UserInputState.End then
+                                dragging = false
+                                if not moved then
+                                    clickMode = not clickMode
+                                    paintTpBtn()
+                                    pcall(function()
+                                        ctStat:SetTitle(clickMode and "瞬移已开启：点场景即传" or "瞬移已关闭")
+                                    end)
+                                end
+                            end
+                        end)
+                    end
+                end)
+                b.InputChanged:Connect(function(i)
+                    if not dragging then return end
+                    if i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch then
+                        local d = i.Position - dragStart
+                        if math.abs(d.X) > 8 or math.abs(d.Y) > 8 then moved = true end
+                        if moved then
+                            b.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+                        end
+                    end
+                end)
+            end
+            tpGui.Enabled = true
+            if tpGui.Parent == nil then
+                pcall(function() tpGui.Parent = gethui and gethui() or CoreGui end)
+                if not tpGui.Parent then tpGui.Parent = LocalPlayer.PlayerGui end
+            end
+            paintTpBtn()
+        elseif tpGui then
+            tpGui.Enabled = false
+        end
+    end
+
+    ctSec:Toggle({
+        Title = "显示瞬移悬浮按钮（点它开关瞬移）",
+        Value = false,
+        Callback = function(state)
+            showTpButton(state)
+        end,
+    })
+
+    -- 全局点击监听（只在模式开启且没点 UI 时生效）
+    UISvc.InputBegan:Connect(function(input, processed)
+        if not clickMode or processed then return end
+        local t = input.UserInputType
+        if t == Enum.UserInputType.Touch or t == Enum.UserInputType.MouseButton1 then
+            local p = input.Position
+            task.defer(function() pcall(clickTeleport, p.X, p.Y) end)
         end
     end)
 
