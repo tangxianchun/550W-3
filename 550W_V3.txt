@@ -181,11 +181,11 @@ local Veh = {
     accel = 300,       -- 每秒提升多少
     cur = 0,           -- 当前速度
     steer = true,      -- 保留横向速度，保证能拐弯
-    grip = 0.85,       -- 横向抓地力 0~1（越大越不打滑）
-    blend = 0.4,       -- 推力方向：0=沿速度（最好转向）1=沿车头（最贴车）
-    turnSlow = true,   -- 过弯自动降速，减少推头
+    grip = 1,          -- 横向抓地力 0~1（默认 100%）
+    blend = 1,         -- 推力方向：0=沿速度 1=沿车头（默认 100%）
+    turnSlow = false,  -- 过弯自动降速（默认关）
     native = true,     -- 原生模式：只改 VehicleSeat.MaxSpeed/Torque，不动速度向量
-    pauseOnTurn = true, -- 转向时暂停推力（最有效的转弯优化）
+    pauseOnTurn = false, -- 转向时暂停推力（默认关）
     limitSpin = true,   -- 限制偏航角速度，防甩尾
     maxSpin = 8,        -- 角速度上限 rad/s
     upright = true,    -- 车身稳定：防翻车
@@ -358,6 +358,8 @@ function Veh.tick(dt)
         math.floor((Veh.grip or 0) * 100), math.floor(Veh.lateral or 0),
         math.floor((Veh.blend or 0) * 100))
         .. (Veh.upright and " | 稳定" or "")
+        .. (Veh.limitSpin and (" | 角速度≤%.1f"):format(Veh.maxSpin or 8) or "")
+        .. (((Veh.blend or 0) > 1 or (Veh.grip or 0) > 1) and " | ⚠ 超上限" or "")
 end
 
 function Veh.toggle()
@@ -665,12 +667,25 @@ bin:Paragraph({ Title = "作者QQ群：781759165" })
 
 bin:Paragraph({ Title = "作者QQ频道：868h663073" })
 
-bin:Paragraph({ Title = "当前版本：V4.0.0（WindUI 重构版，2026-12-04）" })
+bin:Paragraph({ Title = "当前版本：V4.1.0（WindUI 全量重构版，2026-12-06）" })
 
 bin:Paragraph({ Title = "更新日志：" })
 
-bin:Paragraph({ Title = "本次大更新：UI 全面换成 WindUI 原生格式，修掉「超过 200 个局部变量」导致整脚本编译失败的问题；" })
-bin:Paragraph({ Title = "69 个游戏合并进「更多游戏脚本」，支持输入名字实时筛选；全部图标重绘；音乐页加入 P3R / 明日方舟音效与自定义音频 ID" })
+bin:Paragraph({ Title = "==== V4.1.0 大更新总览 ====" })
+bin:Paragraph({ Title = "【核心修复】原文件有「超过 200 个局部变量」的编译错误，整脚本根本跑不起来；现已重构作用域，首次真正可运行" })
+bin:Paragraph({ Title = "【UI 重构】全部换成 WindUI 原生写法（Tab / Section / Button / Toggle / Slider / Dropdown / Input / Paragraph），旧适配层已删除" })
+bin:Paragraph({ Title = "【性能】89 个标签改为惰性构建，点开才建内容；缓存坐标命中对象、UI 刷新限流、循环用 os.clock 对齐，不再越挂越卡" })
+bin:Paragraph({ Title = "【游戏库】69 个游戏合并进「更多游戏脚本」，下拉 + 输入框实时筛选，选中即跳页并展开脚本" })
+bin:Paragraph({ Title = "【图标】23 个左侧选项全部换成语义匹配的图标（信息/准星/放大镜/星/盾/链接/音符/齿轮/键盘/火/流星/门/手柄…）" })
+bin:Paragraph({ Title = "【音乐】新增 Persona 3 Reload 与明日方舟分组（站内真实存在的音效/同名曲），并支持自定义音频 ID 播放与停止" })
+bin:Paragraph({ Title = "【点击器】6 种点击方式（VirtualUser / VIM / mouse1click / firesignal / connections / Prompt），可缩小、可拖动、可隐藏鼠标指针" })
+bin:Paragraph({ Title = "【车辆加速】原生模式（只改 MaxSpeed/Torque，转向不受影响）+ 推进器模式；目标速度/加速度/顺滑度/抓地力/角速度上限全部可调" })
+bin:Paragraph({ Title = "【车辆加速】悬浮按钮长按加速、点击模式可切换、可固定位置；默认目标速度 200、加速度 300、顺滑 100%、抓地 100%" })
+bin:Paragraph({ Title = "【传送】新增「传送」标签：选人传送、跟随、传送至最近玩家、高度偏移，传送后自动清零速度" })
+bin:Paragraph({ Title = "【UI 设置】背景半透明与「整块面板半透明（含按钮与文字）」两个开关，附带 25/50/80/95% 与 35/55/75% 档位" })
+bin:Paragraph({ Title = "【夜视/除雾】环境光 128 灰、Brightness 2、ClockTime 锁定 14 点、FogEnd 100000，同时压掉 Atmosphere 浓度" })
+bin:Paragraph({ Title = "【夜视/除雾】每帧渲染前压制，游戏改回来也顶不住；不闪、不白屏，关闭时完整还原原始值" })
+bin:Paragraph({ Title = "【其它】人物显示/名称改为本地实现（不再依赖远程、关得掉）；修复穿墙/无限跳/范围等连接泄漏；12 个丢失按钮已还原" })
 
 bin:Paragraph({ Title = "欢迎您，亲爱的"..game.Players.LocalPlayer.Name.. "" })
     
@@ -685,6 +700,113 @@ bin:Paragraph({ Title = "你的用户ID:"..game.Players.LocalPlayer.UserId })
 bin:Paragraph({ Title = "当前游戏ID为:" .. game.GameId .. "" })
 
 local bin = Tab:Section({ Title = "UI设置" })
+
+    -- 透明 UI：一键把面板背景变成半透明（再点恢复）
+    local uiTransLevel = 0.8
+    bin:Toggle({
+        Title = "透明UI（面板变半透明）",
+        Value = false,
+        Callback = function(state)
+            pcall(function()
+                if state then
+                    if MainWindow.SetBackgroundTransparency then
+                        MainWindow:SetBackgroundTransparency(uiTransLevel)
+                    else
+                        MainWindow:ToggleTransparency(true)
+                    end
+                else
+                    if MainWindow.SetBackgroundTransparency then
+                        MainWindow:SetBackgroundTransparency(0)
+                    else
+                        MainWindow:ToggleTransparency(false)
+                    end
+                end
+            end)
+        end,
+    })
+
+    -- 整块面板半透明（连按钮、文字一起变透）
+    local fullLevel = 0.55
+    local fullOn = false
+    local savedT = {}
+
+    local function panelRoot()
+        local r
+        pcall(function() r = MainWindow.UIElements.Main end)
+        return r
+    end
+
+    local function applyFull(on)
+        local root = panelRoot()
+        if not root then return false end
+        if on then
+            savedT = {}
+            for _, d in ipairs(root:GetDescendants()) do
+                pcall(function()
+                    if d:IsA("ImageLabel") or d:IsA("ImageButton") then
+                        savedT[d] = { img = d.ImageTransparency }
+                        d.ImageTransparency = math.min(1, (savedT[d].img or 0) + fullLevel)
+                    elseif d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
+                        savedT[d] = { bg = d.BackgroundTransparency, txt = d.TextTransparency }
+                        d.BackgroundTransparency = math.min(1, (savedT[d].bg or 0) + fullLevel)
+                        d.TextTransparency = math.min(1, (savedT[d].txt or 0) + fullLevel * 0.35)
+                    elseif d:IsA("Frame") then
+                        savedT[d] = { bg = d.BackgroundTransparency }
+                        d.BackgroundTransparency = math.min(1, (savedT[d].bg or 0) + fullLevel)
+                    end
+                end)
+            end
+        else
+            for d, rec in pairs(savedT) do
+                pcall(function()
+                    if rec.img then d.ImageTransparency = rec.img end
+                    if rec.bg then d.BackgroundTransparency = rec.bg end
+                    if rec.txt then d.TextTransparency = rec.txt end
+                end)
+            end
+            savedT = {}
+        end
+        return true
+    end
+
+    bin:Toggle({
+        Title = "整块面板半透明（含按钮与文字）",
+        Value = false,
+        Callback = function(state)
+            fullOn = state
+            pcall(applyFull, state)
+        end,
+    })
+
+    bin:Button({ Title = "切换整块透明度（35% → 55% → 75%）", Callback = function(b)
+        local steps = { 0.35, 0.55, 0.75 }
+        local i = 1
+        for k, v in ipairs(steps) do
+            if math.abs(v - fullLevel) < 0.001 then i = k % #steps + 1 break end
+        end
+        -- 先还原，再按新档位重算，避免叠加
+        pcall(applyFull, false)
+        fullLevel = steps[i]
+        if fullOn then pcall(applyFull, true) end
+        pcall(function() b:SetTitle(("整块透明度 %d%%（点我切换）"):format(math.floor(fullLevel * 100))) end)
+    end })
+
+    bin:Button({ Title = "切换透明度（25% → 50% → 80% → 95%）", Callback = function(b)
+        local steps = { 0.25, 0.5, 0.8, 0.95 }
+        local i = 1
+        for k, v in ipairs(steps) do
+            if math.abs(v - uiTransLevel) < 0.001 then i = k % #steps + 1 break end
+        end
+        uiTransLevel = steps[i]
+        pcall(function()
+            if MainWindow.SetBackgroundTransparency then
+                MainWindow:SetBackgroundTransparency(uiTransLevel)
+            else
+                MainWindow:ToggleTransparency(true)
+            end
+            b:SetTitle(("当前透明度 %d%%（点我切换）"):format(math.floor(uiTransLevel * 100)))
+        end)
+    end })
 
     bin:Button({ Title = "摧毁UI", Callback = function()
         -- 原来直接取 CoreGui["frosty"]：UI 落到 PlayerGui 或被改名时这里直接报错
@@ -886,7 +1008,7 @@ end })
 
 end)
 
-LazyTab("人物设置", '88356197807286', function(Tab)
+LazyTab("人物", '88356197807286', function(Tab)
 
 -- =========================================================
 -- 强制修改（防还原）：速度 / 跳跃 / FOV
@@ -1004,15 +1126,132 @@ bin:Toggle({ Title = "穿墙", Flag = "noclip", Value = false, Callback = functi
     end)
 end })
 
-bin:Toggle({ Title = "夜视", Flag = "night_vision", Value = false, Callback = function(state)
-    -- 原来关掉时硬写 Ambient = 黑，把游戏原本的环境光永久改掉了
-    local L = game:GetService("Lighting")
-    if state then
-        _G.__ambientOrig = _G.__ambientOrig or L.Ambient
-        L.Ambient = Color3.new(1, 1, 1)
-    else
-        L.Ambient = _G.__ambientOrig or Color3.new(0, 0, 0)
+-- ===== 夜视：全亮实现（每帧压制）=====
+-- 数值：Ambient/OutdoorAmbient = 128 灰、Brightness = 2、ClockTime = 14、
+-- FogEnd = 100000、GlobalShadows = false，并拉满 Environment*Scale。
+-- 环境光用灰而不是白，避免过曝白屏。
+local Lgt = game:GetService("Lighting")
+local RunSv2 = game:GetService("RunService")
+local nightConn, nightOrig = nil, nil
+local GRAY = Color3.fromRGB(128, 128, 128)
+
+local function nightTick()
+    pcall(function()
+        if Lgt.Ambient ~= GRAY then Lgt.Ambient = GRAY end
+        if Lgt.OutdoorAmbient ~= GRAY then Lgt.OutdoorAmbient = GRAY end
+        if Lgt.Brightness ~= 2 then Lgt.Brightness = 2 end
+        if math.abs(Lgt.ClockTime - 14) > 0.02 then Lgt.ClockTime = 14 end
+        if Lgt.FogEnd ~= 100000 then Lgt.FogEnd = 100000 end
+        if Lgt.GlobalShadows then Lgt.GlobalShadows = false end
+    end)
+    -- 环境反射（用 sethiddenproperty 设置）
+    if sethiddenproperty then
+        pcall(sethiddenproperty, Lgt, "EnvironmentDiffuseScale", 1)
+        pcall(sethiddenproperty, Lgt, "EnvironmentSpecularScale", 1)
     end
+end
+
+local function startNight()
+    if not nightOrig then
+        nightOrig = {
+            Ambient = Lgt.Ambient,
+            OutdoorAmbient = Lgt.OutdoorAmbient,
+            Brightness = Lgt.Brightness,
+            ClockTime = Lgt.ClockTime,
+            FogEnd = Lgt.FogEnd,
+            GlobalShadows = Lgt.GlobalShadows,
+        }
+    end
+    if not nightConn then
+        nightConn = RunSv2.RenderStepped:Connect(nightTick)
+    end
+    nightTick()
+end
+
+local function stopNight()
+    if nightConn then pcall(function() nightConn:Disconnect() end) nightConn = nil end
+    if nightOrig then
+        pcall(function()
+            Lgt.Ambient = nightOrig.Ambient
+            Lgt.OutdoorAmbient = nightOrig.OutdoorAmbient
+            Lgt.Brightness = nightOrig.Brightness
+            Lgt.ClockTime = nightOrig.ClockTime
+            Lgt.FogEnd = nightOrig.FogEnd
+            Lgt.GlobalShadows = nightOrig.GlobalShadows
+        end)
+        nightOrig = nil
+    end
+    if sethiddenproperty then
+        pcall(sethiddenproperty, Lgt, "EnvironmentDiffuseScale", 0)
+        pcall(sethiddenproperty, Lgt, "EnvironmentSpecularScale", 0)
+    end
+end
+
+bin:Toggle({ Title = "夜视（全亮，强制常开不闪）", Flag = "night_vision", Value = false, Callback = function(state)
+    _G.__nightOn = state
+    if state then startNight() else stopNight() end
+end })
+
+-- ===== 除雾（每帧把 FogEnd 拉到 100000，Atmosphere 压 0）=====
+local fogConn, fogOrig = nil, nil
+
+local function fogTick()
+    pcall(function()
+        if Lgt.FogEnd ~= 100000 then Lgt.FogEnd = 100000 end
+        if Lgt.FogStart ~= 0 then Lgt.FogStart = 0 end
+    end)
+    for _, at in ipairs(Lgt:GetChildren()) do
+        if at:IsA("Atmosphere") then
+            pcall(function()
+                if not at:GetAttribute("X3_OrigDensity") then
+                    at:SetAttribute("X3_OrigDensity", at.Density)
+                    at:SetAttribute("X3_OrigHaze", at.Haze)
+                    at:SetAttribute("X3_OrigGlare", at.Glare)
+                end
+                if at.Density ~= 0 then at.Density = 0 end
+                if at.Haze ~= 0 then at.Haze = 0 end
+                if at.Glare ~= 0 then at.Glare = 0 end
+            end)
+        end
+    end
+end
+
+local function startFog()
+    if not fogOrig then
+        fogOrig = { FogEnd = Lgt.FogEnd, FogStart = Lgt.FogStart }
+    end
+    if not fogConn then
+        fogConn = RunSv2.RenderStepped:Connect(fogTick)
+    end
+    fogTick()
+end
+
+local function stopFog()
+    if fogConn then pcall(function() fogConn:Disconnect() end) fogConn = nil end
+    if fogOrig then
+        pcall(function()
+            Lgt.FogEnd = fogOrig.FogEnd
+            Lgt.FogStart = fogOrig.FogStart
+        end)
+        fogOrig = nil
+    end
+    for _, at in ipairs(Lgt:GetChildren()) do
+        if at:IsA("Atmosphere") then
+            pcall(function()
+                local d = at:GetAttribute("X3_OrigDensity")
+                local h = at:GetAttribute("X3_OrigHaze")
+                local g = at:GetAttribute("X3_OrigGlare")
+                if d then at.Density = d end
+                if h then at.Haze = h end
+                if g then at.Glare = g end
+            end)
+        end
+    end
+end
+
+bin:Toggle({ Title = "除雾（强制常开）", Flag = "de_fog", Value = false, Callback = function(state)
+    _G.__fogOn = state
+    if state then startFog() else stopFog() end
 end })
 
 bin:Toggle({ Title = "无敌（本地回血）", Flag = "god_mode", Value = false, Callback = function(state)
@@ -1556,11 +1795,19 @@ local vStat = vSec:Paragraph({ Title = "打开下面的开关 → 屏幕右侧�
 
 local function vLbl()
     pcall(function()
-        vStat:SetTitle(("面板 %s | 固定 %s | %s | 加速 %s | 上限 %s | 加速度 %s | 抓地 %d%% | 横向 %d\n当前: %s")
-            :format(Veh.shown and "显示" or "隐藏", Veh.pin and "是" or "否",
-                Veh.native and "原生模式" or (Veh.mode == "tap" and "点击" or "长按"), Veh.on and "开" or "关",
+        vStat:SetTitle(table.concat({
+            ("状态: %s | %s | 按钮 %s | 固定 %s"):format(
+                Veh.on and "加速中" or "停止",
+                Veh.native and "原生模式" or (Veh.mode == "tap" and "点击" or "长按"),
+                Veh.shown and "已显示" or "隐藏", Veh.pin and "是" or "否"),
+            ("参数: 上限 %s | 加速度 %s | 顺滑 %d%% | 抓地 %d%% | 横向 %d | 角速度≤%.1f"):format(
                 tostring(Veh.maxSpeed), tostring(Veh.accel),
-                math.floor((Veh.grip or 0) * 100), math.floor(Veh.lateral or 0), Veh.status))
+                math.floor((Veh.blend or 0) * 100), math.floor((Veh.grip or 0) * 100),
+                math.floor(Veh.lateral or 0), Veh.maxSpin or 8),
+            ("辅助: 暂停推力 %s | 过弯降速 %s | 稳定 %s"):format(
+                Veh.pauseOnTurn and "开" or "关", Veh.turnSlow and "开" or "关", Veh.upright and "开" or "关"),
+            ("当前: " .. tostring(Veh.status)),
+        }, "\n"))
     end)
 end
 
@@ -1634,8 +1881,8 @@ vSec:Input({
 })
 
 vSec:Input({
-    Title = "转向顺滑度 %（0=沿速度最好拐弯，越大越贴车头，无上限）",
-    Placeholder = "默认 40",
+    Title = "转向顺滑度 %（正常上限 100，超出可能出问题）",
+    Placeholder = "默认 100（正常上限 100）",
     Value = "",
     Callback = function(v)
         local n = tonumber(v)
@@ -1646,7 +1893,7 @@ vSec:Input({
 
 vSec:Toggle({
     Title = "转向时暂停推力（转弯最顺的一项）",
-    Value = true,
+    Value = false,
     Callback = function(state)
         Veh.pauseOnTurn = state
         vLbl()
@@ -1663,15 +1910,17 @@ vSec:Toggle({
 })
 
 vSec:Input({
-    Title = "角速度上限 rad/s（默认 8，越小越稳）",
-    Placeholder = "8",
+    Title = "角速度上限 rad/s（范围 0.1–100，支持小数，越小越稳）",
+    Placeholder = "默认 8，可填 6.5",
     Value = "",
     Callback = function(v)
         local n = tonumber(v)
-        if n and n > 0 then Veh.maxSpin = n end
+        if n then Veh.maxSpin = math.clamp(n, 0.1, 100) end
         vLbl()
     end,
 })
+
+vSec:Paragraph({ Title = "角速度提示：0.1 = 几乎不转（超稳但发闷），8 = 正常，100 = 几乎不限（容易甩尾）。可输入小数，例如 6.5 / 12.3。" })
 
 vSec:Toggle({
     Title = "车身稳定（防翻车 / 过坡更稳）",
@@ -1685,7 +1934,7 @@ vSec:Toggle({
 
 vSec:Toggle({
     Title = "过弯自动降速（转向时压到 60% 速度）",
-    Value = true,
+    Value = false,
     Callback = function(state)
         Veh.turnSlow = state
         vLbl()
@@ -1693,8 +1942,8 @@ vSec:Toggle({
 })
 
 vSec:Input({
-    Title = "横向抓地力 %（无上限，100 以上为超抓地）",
-    Placeholder = "默认 85",
+    Title = "横向抓地力 %（正常上限 100，超出可能出问题）",
+    Placeholder = "默认 100（正常上限 100）",
     Value = "",
     Callback = function(v)
         local n = tonumber(v)
@@ -1931,6 +2180,135 @@ vLbl()
 
 end)
 
+
+
+-- =========================================================
+-- 传送：传送到指定玩家 / 自动跟随
+-- =========================================================
+LazyTab("传送", '73117402515775', function(Tab)
+    local tpSec = Tab:Section({ Title = "『传送到玩家』" })
+    local tpStat = tpSec:Paragraph({ Title = "刷新列表 → 选人 → 传送" })
+
+    local targets, selected = {}, nil
+    local follow = false
+    local offsetY = 0
+
+    local function listPlayers()
+        targets = {}
+        local values = {}
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= LocalPlayer and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+                local label = ("%s (%s)"):format(plr.DisplayName, plr.Name)
+                targets[label] = plr
+                values[#values + 1] = label
+            end
+        end
+        return values
+    end
+
+    local function myRoot()
+        local ch = LocalPlayer.Character
+        return ch and ch:FindFirstChild("HumanoidRootPart")
+    end
+
+    local function tpTo(plr)
+        if not plr then return false end
+        local trg = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+        local mine = myRoot()
+        if not (trg and mine) then return false end
+        pcall(function()
+            mine.CFrame = trg.CFrame + Vector3.new(0, offsetY, 0)
+            mine.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+        end)
+        return true
+    end
+
+    local function lbl()
+        pcall(function()
+            local n = #listPlayers()
+            tpStat:SetTitle(table.concat({
+                ("在线可传: %d 人 | 自动跟随 %s"):format(n, follow and "开" or "关"),
+                selected and ("已选: " .. selected.DisplayName) or "未选择玩家",
+                "刷新列表 → 选人 → 上传送",
+            }, "\n"))
+        end)
+    end
+
+    local drop
+    local function refreshList()
+        local values = listPlayers()
+        if drop and drop.SetValues then pcall(function() drop:SetValues(values) end) end
+        lbl()
+    end
+
+    drop = tpSec:Dropdown({
+        Title = "选择目标玩家",
+        Values = listPlayers(),
+        Callback = function(v)
+            selected = targets[v]
+            lbl()
+        end,
+    })
+
+    tpSec:Button({ Title = "刷新玩家列表", Callback = function() refreshList() end })
+
+    tpSec:Button({ Title = "传送到选中玩家", Callback = function()
+        if not selected then
+            pcall(function() tpStat:SetTitle("先下拉选一个玩家") end)
+            return
+        end
+        pcall(function()
+            tpStat:SetTitle(tpTo(selected) and ("已传送到 " .. selected.DisplayName) or "传送失败：目标没有角色")
+        end)
+    end })
+
+    tpSec:Toggle({
+        Title = "自动跟随选中玩家（每 0.25 秒对齐位置）",
+        Value = false,
+        Callback = function(state)
+            follow = state
+            lbl()
+        end,
+    })
+
+    tpSec:Input({
+        Title = "高度偏移（正数=更高，默认 0）",
+        Placeholder = "0",
+        Value = "",
+        Callback = function(v)
+            local n = tonumber(v)
+            if n then offsetY = n end
+            lbl()
+        end,
+    })
+
+    tpSec:Button({ Title = "传送到最近的玩家", Callback = function()
+        local mine = myRoot()
+        if not mine then return end
+        local best, bestD = nil, math.huge
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= LocalPlayer then
+                local r = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+                if r then
+                    local d = (r.Position - mine.Position).Magnitude
+                    if d < bestD then best, bestD = plr, d end
+                end
+            end
+        end
+        pcall(function()
+            tpStat:SetTitle(best and tpTo(best) and ("已传送到 " .. best.DisplayName) or "没有可传送的玩家")
+        end)
+    end })
+
+    task.spawn(function()
+        while true do
+            if follow and selected then pcall(tpTo, selected) end
+            task.wait(0.25)
+        end
+    end)
+
+    lbl()
+end)
 
 LazyTab("键盘", '129703290115714', function(Tab)
 
