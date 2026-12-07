@@ -1256,139 +1256,242 @@ task.spawn(function()
     end
 end)
 
--- ================= 子弹追踪（改写弹道，让子弹自己拐弯） =================
-local btSec = Tab:Section({ Title = "『子弹追踪』" })
-btSec:Paragraph({ Title = "拦截附近的飞行弹体，把它的速度方向改成指向目标（对客户端模拟的弹道有效）" })
-local btStatPara = btSec:Paragraph({ Title = "状态：未开启" })
+-- ================= 自瞄（可自定义） =================
+local amSec = Tab:Section({ Title = "『自瞄（可自定义）』" })
+amSec:Paragraph({ Title = "锁定目标后按设定方式把准星带过去；平滑度越低越像人手" })
+local amStat = amSec:Paragraph({ Title = "状态：未开启" })
 
-local btOn, btPlayer = false, false
-local btSpeedMin = 60          -- 判定为“子弹”的最低速度
-local btAimHeight = 2          -- 瞄头还是瞄身体
-local btCount = 0
-local btStatus = "未开启"
+local AM = {
+    on = false,
+    targetMode = 1,     -- 1 怪物/NPC · 2 玩家 · 3 全部
+    part = 1,           -- 1 头 · 2 身体
+    aimMode = 1,        -- 1 视角 · 2 鼠标 · 3 角色
+    smooth = 0.35,      -- 每帧插值比例（1=瞬吸）
+    fov = 180,          -- 视野角度限制
+    range = 600,
+    fire = false,
+    fireRate = 0.12,
+    predict = true,
+    lead = 0.08,        -- 提前量（秒）
+}
+local AM_TARGETS = { "怪物/NPC", "玩家", "全部" }
+local AM_PARTS = { "头", "身体" }
+local AM_AIMS = { "视角", "鼠标", "角色" }
+local amStatus, amCur = "未开启", nil
 
-local function btTarget()
+local function amRoot()
     local ch = LocalPlayer.Character
-    local root = ch and ch:FindFirstChild("HumanoidRootPart")
-    if not root then return nil end
-    local best, bestD = nil, 600
+    return ch and ch:FindFirstChild("HumanoidRootPart")
+end
 
-    if btPlayer then
+local function amAlive(model)
+    if not model:IsA("Model") then return false, nil end
+    if Players:GetPlayerFromCharacter(model) then return false, nil end
+    for _, pl in ipairs(Players:GetPlayers()) do
+        if pl.Character == model then return false, nil end
+    end
+    local hum = model:FindFirstChildOfClass("Humanoid")
+    if hum and hum.Health > 0 then
+        return true, model:FindFirstChild("Head")
+    end
+    for _, attr in ipairs({ "Health", "HP", "health" }) do
+        local ok, v = pcall(function() return model:GetAttribute(attr) end)
+        if ok and type(v) == "number" and v > 0 then
+            return true, model:FindFirstChild("Head") or model.PrimaryPart
+        end
+    end
+    local hrp = model:FindFirstChild("HumanoidRootPart")
+    if hrp and model:FindFirstChild("Head") then return true, hrp end
+    return false, nil
+end
+
+local function amPick()
+    local root = amRoot()
+    local cam = workspace.CurrentCamera
+    if not (root and cam) then return nil end
+
+    local best, bestScore, bestDist = nil, math.huge, 0
+    local camDir = cam.CFrame.LookVector
+
+    local function consider(model, part)
+        if not part then return end
+        local pos = part.Position
+        local delta = pos - cam.CFrame.Position
+        local dist = (pos - root.Position).Magnitude
+        if dist > AM.range or delta.Magnitude < 0.1 then return end
+        -- 视野角度限制
+        local ang = math.deg(math.acos(math.clamp(camDir:Dot(delta.Unit), -1, 1)))
+        if ang > AM.fov then return end
+        -- 评分：越小越好（角度权重更高，避免舍近求远）
+        local score = ang + dist * 0.05
+        if score < bestScore then best, bestScore, bestDist = model, score, dist end
+    end
+
+    if AM.targetMode == 2 or AM.targetMode == 3 then
         for _, pl in ipairs(Players:GetPlayers()) do
             if pl ~= LocalPlayer then
-                local r = pl.Character and pl.Character:FindFirstChild("HumanoidRootPart")
-                if r then
-                    local d = (r.Position - root.Position).Magnitude
-                    if d < bestD then best, bestD = r, d end
-                end
+                local ch = pl.Character
+                local r = ch and (ch:FindFirstChild("HumanoidRootPart"))
+                consider(ch, r)
             end
         end
-    else
+    end
+    if AM.targetMode == 1 or AM.targetMode == 3 then
+        local scanned = 0
         for _, obj in ipairs(workspace:GetDescendants()) do
+            scanned = scanned + 1
+            if scanned > 20000 then break end
             if obj:IsA("Model") then
-                local hum = obj:FindFirstChildOfClass("Humanoid")
-                if hum and hum.Health > 0 and not Players:GetPlayerFromCharacter(obj) then
-                    local r = obj:FindFirstChild("Head") or obj:FindFirstChild("HumanoidRootPart")
-                    if r then
-                        local d = (r.Position - root.Position).Magnitude
-                        if d < bestD then best, bestD = r, d end
-                    end
-                end
+                local okM, part = amAlive(obj)
+                if okM then consider(obj, part) end
             end
         end
     end
-    return best, bestD
+    return best, bestDist
 end
 
-local function btIsProjectile(part)
-    if not part:IsA("BasePart") then return false end
-    if part.Anchored then return false end
-    local ch = LocalPlayer.Character
-    if ch and part:IsDescendantOf(ch) then return false end
-    local v = part.AssemblyLinearVelocity
-    if v.Magnitude < btSpeedMin then return false end
-    local sz = part.Size
-    if math.max(sz.X, sz.Y, sz.Z) > 6 then return false end
-    return true
-end
-
-local function btSteer()
-    local target, dist = btTarget()
-    if not target then
-        btCount = 0
-        btStatus = "没有目标"
-        return
+local function amAimPos(model)
+    local head = model:FindFirstChild("Head")
+    local hrp = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
+    local part = (AM.part == 1 and (head or hrp)) or (hrp or head)
+    if not part then return nil end
+    local pos = part.Position
+    if AM.predict then
+        local vel = part.AssemblyLinearVelocity
+        pos = pos + vel * AM.lead
     end
-    local aimPos = target.Position + Vector3.new(0, btAimHeight, 0)
-    local n = 0
-    for _, v in ipairs(workspace:GetDescendants()) do
-        if v:IsA("BasePart") and btIsProjectile(v) then
-            local speed = v.AssemblyLinearVelocity.Magnitude
-            pcall(function()
-                local dir = (aimPos - v.Position)
-                if dir.Magnitude > 0.1 then
-                    v.AssemblyLinearVelocity = dir.Unit * speed
-                    if v:FindFirstChildWhichIsA("BodyVelocity") then
-                        local bv = v:FindFirstChildWhichIsA("BodyVelocity")
-                        bv.Velocity = dir.Unit * speed
-                    end
-                end
-            end)
-            n = n + 1
+    return pos
+end
+
+local function amApply(pos)
+    local cam = workspace.CurrentCamera
+    if not cam then return end
+    if AM.aimMode == 1 then
+        local want = CFrame.lookAt(cam.CFrame.Position, pos)
+        cam.CFrame = cam.CFrame:Lerp(want, math.clamp(AM.smooth, 0.02, 1))
+    elseif AM.aimMode == 2 then
+        pcall(function()
+            local sp = cam:WorldToViewportPoint(pos)
+            if sp.Z > 0 then
+                game:GetService("VirtualInputManager"):SendMouseMove(sp.X, sp.Y)
+            end
+        end)
+    elseif AM.aimMode == 3 then
+        local ch = LocalPlayer.Character
+        local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+        if hrp then
+            local flat = Vector3.new(pos.X, hrp.Position.Y, pos.Z)
+            if (flat - hrp.Position).Magnitude > 0.1 then
+                hrp.CFrame = hrp.CFrame:Lerp(CFrame.lookAt(hrp.Position, flat), math.clamp(AM.smooth, 0.02, 1))
+            end
         end
     end
-    btCount = n
-    btStatus = n > 0 and ("正在导引 %d 发 → 距离 %d"):format(n, math.floor(dist or 0)) or "附近没有飞行弹体"
 end
 
-btSec:Toggle({
-    Title = "子弹追踪（把弹道拐向目标）",
+local function amFire()
+    pcall(function()
+        local ch = LocalPlayer.Character
+        local tool = ch and ch:FindFirstChildWhichIsA("Tool")
+        if tool then tool:Activate() return end
+        if type(mouse1click) == "function" then mouse1click() return end
+        local cam = workspace.CurrentCamera
+        local vp = cam and cam.ViewportSize or Vector2.new(800, 600)
+        local vim = game:GetService("VirtualInputManager")
+        vim:SendMouseButtonEvent(vp.X / 2, vp.Y / 2, 0, true, game, 0)
+        task.wait(0.02)
+        vim:SendMouseButtonEvent(vp.X / 2, vp.Y / 2, 0, false, game, 0)
+    end)
+end
+
+amSec:Toggle({
+    Title = "自瞄开关",
     Value = false,
-    Callback = function(st)
-        btOn = st
-    end,
+    Callback = function(st) AM.on = st end,
 })
 
-btSec:Toggle({
-    Title = "目标类型：玩家（关=怪物/NPC）",
+amSec:Toggle({
+    Title = "自动开火",
     Value = false,
-    Callback = function(st)
-        btPlayer = st
-    end,
+    Callback = function(st) AM.fire = st end,
 })
 
-btSec:Input({
-    Title = "弹体最低速度（默认 60，低于此不算子弹）",
-    Placeholder = "60",
-    Value = "",
-    Callback = function(v)
-        local n = tonumber(v)
-        if n and n > 0 then btSpeedMin = n end
-    end,
+amSec:Button({ Title = "目标类型：怪物/NPC（点我切换）", Callback = function(b)
+    AM.targetMode = AM.targetMode % 3 + 1
+    pcall(function() b:SetTitle(("目标类型：%s（点我切换）"):format(AM_TARGETS[AM.targetMode])) end)
+end })
+
+amSec:Button({ Title = "瞄准部位：头（点我切换 头/身体）", Callback = function(b)
+    AM.part = AM.part % 2 + 1
+    pcall(function() b:SetTitle(("瞄准部位：%s（点我切换）"):format(AM_PARTS[AM.part])) end)
+end })
+
+amSec:Button({ Title = "瞄准方式：视角（点我切换 视角/鼠标/角色）", Callback = function(b)
+    AM.aimMode = AM.aimMode % 3 + 1
+    pcall(function() b:SetTitle(("瞄准方式：%s（点我切换）"):format(AM_AIMS[AM.aimMode])) end)
+end })
+
+amSec:Toggle({
+    Title = "预测目标移动（打提前量）",
+    Value = true,
+    Callback = function(st) AM.predict = st end,
 })
 
-btSec:Input({
-    Title = "瞄准高度偏移（默认 2，0=瞄脚，5=瞄头）",
-    Placeholder = "2",
-    Value = "",
-    Callback = function(v)
-        local n = tonumber(v)
-        if n then btAimHeight = n end
-    end,
-})
+amSec:Input({ Title = "平滑度 %（默认 35，100=瞬吸）", Placeholder = "35", Value = "", Callback = function(v)
+    local n = tonumber(v)
+    if n and n > 0 then AM.smooth = math.clamp(n, 1, 100) / 100 end
+end })
 
-btSec:Button({ Title = "手动导引一次（立即把所有弹体拐向目标）", Callback = function()
-    pcall(btSteer)
+amSec:Input({ Title = "视野 FOV（度，默认 180=整个屏幕）", Placeholder = "180", Value = "", Callback = function(v)
+    local n = tonumber(v)
+    if n and n > 0 then AM.fov = math.clamp(n, 5, 180) end
+end })
+
+amSec:Input({ Title = "锁定距离（格，默认 600）", Placeholder = "600", Value = "", Callback = function(v)
+    local n = tonumber(v)
+    if n and n > 0 then AM.range = n end
+end })
+
+amSec:Input({ Title = "提前量（秒，默认 0.08）", Placeholder = "0.08", Value = "", Callback = function(v)
+    local n = tonumber(v)
+    if n and n >= 0 then AM.lead = n end
+end })
+
+amSec:Input({ Title = "开火间隔（秒，默认 0.12）", Placeholder = "0.12", Value = "", Callback = function(v)
+    local n = tonumber(v)
+    if n and n >= 0.02 then AM.fireRate = n end
+end })
+
+amSec:Button({ Title = "锁一下最近的（测试）", Callback = function()
+    local m, d = amPick()
+    if m then
+        local pos = amAimPos(m)
+        if pos then amApply(pos) end
+        pcall(function() amStat:SetTitle(("已锁 %s（%.0f 格）"):format(m.Name, d or 0)) end)
+    else
+        pcall(function() amStat:SetTitle("没找到目标：试试把 FOV 调到 180、距离调大、目标类型切「全部」") end)
+    end
 end })
 
 task.spawn(function()
     while true do
-        if btOn then
-            pcall(btSteer)
-            pcall(function()
-                btStatPara:SetTitle(("状态：%s"):format(btStatus))
-            end)
-            task.wait(0.05)
+        if AM.on then
+            local m, d = amPick()
+            amCur = m
+            if m then
+                local pos = amAimPos(m)
+                if pos then
+                    amApply(pos)
+                    local hum = m:FindFirstChildOfClass("Humanoid")
+                    amStatus = ("锁定 %s | %.0f 格 | 血量 %s | %s"):format(
+                        m.Name, d or 0, hum and math.floor(hum.Health) or "?",
+                        AM_AIMS[AM.aimMode])
+                    if AM.fire then amFire() end
+                end
+            else
+                amStatus = ("视线内没有目标（%s，FOV %d°）"):format(AM_TARGETS[AM.targetMode], math.floor(AM.fov))
+            end
+            pcall(function() amStat:SetTitle("状态：" .. amStatus) end)
+            task.wait(AM.fire and AM.fireRate or 0.03)
         else
             task.wait(0.3)
         end
