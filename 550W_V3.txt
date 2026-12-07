@@ -1772,6 +1772,150 @@ bin:Toggle({ Title = "除雾（强制常开）", Flag = "de_fog", Value = false,
     if state then startFog() else stopFog() end
 end })
 
+-- =====================================================
+-- 『即时互动』独立分组（自动互动 + 互动时间）
+-- =====================================================
+local ixSec = Tab:Section({ Title = "『即时互动』" })
+
+-- ===== 即时互动：自动触发身边的 ProximityPrompt / ClickDetector =====
+local ixOn, ixInterval, ixRange = false, 0.5, 12
+local ixSaved = {}          -- 记原 HoldDuration，关掉时还原
+local ixStat = ixSec:Paragraph({ Title = "即时互动：未开启" })
+
+local function ixRoot()
+    local ch = LocalPlayer.Character
+    return ch and ch:FindFirstChild("HumanoidRootPart")
+end
+
+local function ixCollectPrompts(root, range)
+    local out = {}
+    for _, v in ipairs(workspace:GetDescendants()) do
+        if v:IsA("ProximityPrompt") and v.Enabled then
+            local part = v.Parent
+            while part and not part:IsA("BasePart") do part = part.Parent end
+            if part and (part.Position - root.Position).Magnitude <= (range or ixRange) then
+                out[#out + 1] = v
+            end
+        end
+    end
+    return out
+end
+
+local function ixTrigger(range, tag)
+    local useRange = range or ixRange
+    local root = ixRoot()
+    if not root then return end
+    local prompts = ixCollectPrompts(root, useRange)
+    local hit = 0
+
+    for _, pr in ipairs(prompts) do
+        pcall(function()
+            -- 记原值并清零，让它瞬发
+            if ixSaved[pr] == nil then ixSaved[pr] = pr.HoldDuration end
+            if pr.HoldDuration ~= 0 then pr.HoldDuration = 0 end
+            pr:InputHoldBegin()
+            pr:InputHoldEnd()
+            hit = hit + 1
+        end)
+    end
+
+    -- 顺带拍最近的 ClickDetector
+    for _, v in ipairs(workspace:GetDescendants()) do
+        if v:IsA("ClickDetector") then
+            local part = v.Parent
+            while part and not part:IsA("BasePart") do part = part.Parent end
+            if part and (part.Position - root.Position).Magnitude <= useRange then
+                pcall(function() fireclickdetector(v) end)
+                hit = hit + 1
+            end
+        end
+    end
+
+    pcall(function()
+        ixStat:SetTitle(hit > 0
+            and ("%s：触发 %d 个（范围 %d）"):format(tag or "即时互动", hit, useRange)
+            or ("%s：范围内没有互动点（%d 格）"):format(tag or "即时互动", useRange))
+    end)
+end
+
+ixSec:Toggle({ Title = "自动即时互动（持续自动触发）", Value = false, Callback = function(state)
+    ixOn = state
+    if state then
+        pcall(function() ixStat:SetTitle("即时互动：开启中") end)
+    else
+        for pr, d in pairs(ixSaved) do
+            pcall(function() pr.HoldDuration = d end)
+        end
+        ixSaved = {}
+        pcall(function() ixStat:SetTitle("即时互动：已关闭（长按时间已还原）") end)
+    end
+end })
+
+ixSec:Input({ Title = "互动间隔（秒，默认 0.5）", Placeholder = "0.5", Value = "", Callback = function(v)
+    local n = tonumber(v)
+    if n and n >= 0.05 then ixInterval = n end
+end })
+
+ixSec:Input({ Title = "互动范围（格，默认 12）", Placeholder = "12", Value = "", Callback = function(v)
+    local n = tonumber(v)
+    if n and n > 0 then ixRange = n end
+end })
+
+ixSec:Button({ Title = "立即触发一次（自动模式参数）", Callback = function() pcall(ixTrigger, ixRange, "自动即时互动") end })
+
+-- ----- 互动时间：自定义所有互动点的长按时长 -----
+local tmOn, tmValue = false, 0.1
+local tmSaved = {}
+local tmStat = ixSec:Paragraph({ Title = "互动时间：未启用（保持游戏原值）" })
+
+local function applyPromptTime(on, v)
+    local count = 0
+    for _, pr in ipairs(workspace:GetDescendants()) do
+        if pr:IsA("ProximityPrompt") then
+            if on then
+                if tmSaved[pr] == nil then tmSaved[pr] = pr.HoldDuration end
+                pcall(function()
+                    if math.abs(pr.HoldDuration - v) > 0.001 then pr.HoldDuration = v end
+                end)
+                count = count + 1
+            elseif tmSaved[pr] ~= nil then
+                pcall(function() pr.HoldDuration = tmSaved[pr] end)
+                tmSaved[pr] = nil
+            end
+        end
+    end
+    return count
+end
+
+ixSec:Toggle({ Title = "互动时间（自定义长按时长）", Value = false, Callback = function(state)
+    tmOn = state
+    if state then
+        local n = applyPromptTime(true, tmValue)
+        pcall(function() tmStat:SetTitle(("互动时间：已启用 %.2fs（影响 %d 个互动点）"):format(tmValue, n)) end)
+    else
+        applyPromptTime(false)
+        pcall(function() tmStat:SetTitle("互动时间：已关闭，原值已还原") end)
+    end
+end })
+
+ixSec:Input({ Title = "互动时间（秒，默认 0.1，0=瞬发）", Placeholder = "0.1", Value = "", Callback = function(v)
+    local n = tonumber(v)
+    if n and n >= 0 then
+        tmValue = n
+        if tmOn then
+            local c = applyPromptTime(true, tmValue)
+            pcall(function() tmStat:SetTitle(("互动时间：%.2fs（影响 %d 个互动点）"):format(tmValue, c)) end)
+        end
+    end
+end })
+
+task.spawn(function()
+    while true do
+        if tmOn then pcall(applyPromptTime, true, tmValue) end
+        task.wait(0.3)
+    end
+end)
+
 bin:Toggle({ Title = "无敌（本地回血）", Flag = "god_mode", Value = false, Callback = function(state)
 --[[ 原版这段是从别的游戏抄来的：speaker 是未定义全局，`speaker.Character` 一取就炸；
      后面 Humanoid 克隆/替换那套在本作也不成立。换成持续回血，
