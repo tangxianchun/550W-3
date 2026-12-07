@@ -2131,6 +2131,322 @@ task.spawn(function()
     end
 end)
 
+-- ================= 范围（放大对手 Hitbox） =================
+local hbSec = Tab:Section({ Title = "『范围（放大 Hitbox）』" })
+local hbStat = hbSec:Paragraph({ Title = "范围：未开启" })
+
+local HB = {
+    on = false,
+    scale = 2.5,
+    players = true,
+    npcs = true,
+    monsters = true,
+    zombies = true,   -- 单独一类：僵尸
+    selHead = true,
+    selTorso = true,
+    selLimbs = true,
+    custom = {},      -- 自定义部位名（小写）
+    method = 1,       -- 1 改部件尺寸 · 2 模型整体缩放 · 3 叠加碰撞块
+    blockName = "HumanoidRootPart",  -- 方式 3 用的隐形块名字
+    blocks = {},      -- 方式 3 生成的块
+    hooks = {},       -- 尺寸被改回去时的即时重刷连接
+    interval = 0.4,
+    saved = {},      -- part -> {size, collide, massless}
+    count = 0,
+}
+
+local HEAD_PARTS = { Head = true }
+local TORSO_PARTS = { Torso = true, UpperTorso = true, LowerTorso = true, HumanoidRootPart = true }
+local LIMB_PARTS = {
+    LeftArm = true, RightArm = true, LeftLeg = true, RightLeg = true,
+    LeftUpperArm = true, RightUpperArm = true, LeftLowerArm = true, RightLowerArm = true,
+    LeftUpperLeg = true, RightUpperLeg = true, LeftLowerLeg = true, RightLowerLeg = true,
+    LeftFoot = true, RightFoot = true, LeftHand = true, RightHand = true,
+}
+
+local function hbPartWanted(name)
+    if HB.custom and HB.custom[name:lower()] then return true end
+    if HEAD_PARTS[name] then return HB.selHead end
+    if TORSO_PARTS[name] then return HB.selTorso end
+    if LIMB_PARTS[name] then return HB.selLimbs end
+    return false
+end
+
+local function hbIsPlayer(model)
+    if Players:GetPlayerFromCharacter(model) then return true end
+    for _, pl in ipairs(Players:GetPlayers()) do
+        if pl.Character == model then return true end
+    end
+    return false
+end
+
+local CSvcHB = game:GetService("CollectionService")
+local ZOMBIE_HINTS = { "zombie", "walker", "undead", "infected", "ghoul",
+                       "corpse", "丧尸", "僵尸", "walker" }
+local function hbIsZombie(model)
+    local n = model.Name:lower()
+    for _, h in ipairs(ZOMBIE_HINTS) do
+        if n:find(h, 1, true) then return true end
+    end
+    for _, tag in ipairs({ "Zombie", "Zombies", "Infected", "Undead" }) do
+        local ok, has = pcall(function() return CSvcHB:HasTag(model, tag) end)
+        if ok and has then return true end
+    end
+    return false
+end
+
+local function hbIsMonster(model)
+    local hum = model:FindFirstChildOfClass("Humanoid")
+    if not hum then
+        for _, key in ipairs({ "Health", "HP" }) do
+            local ok, v = pcall(function() return model:GetAttribute(key) end)
+            if ok and type(v) == "number" and v > 0 then return true end
+        end
+        return false
+    end
+    if hum.Health <= 0 then return false end
+    return true
+end
+
+local function hbTargets()
+    local out = {}
+    -- 玩家
+    if HB.players then
+        for _, pl in ipairs(Players:GetPlayers()) do
+            if pl ~= LocalPlayer and pl.Character then out[#out + 1] = pl.Character end
+        end
+    end
+    -- NPC / 怪物（沿用同一套判定：Humanoid 或 Health 属性）
+    if HB.npcs or HB.monsters then
+        local scanned = 0
+        for _, obj in ipairs(workspace:GetChildren()) do
+            scanned = scanned + 1
+            if scanned > 1500 then break end
+            local function consider(m)
+                if not (m:IsA("Model") and not hbIsPlayer(m)) then return end
+                if hbIsZombie(m) then
+                    if HB.zombies then out[#out + 1] = m end
+                elseif hbIsMonster(m) then
+                    local isNpc = m:FindFirstChildOfClass("Humanoid") ~= nil
+                    if HB.monsters or (HB.npcs and isNpc) then out[#out + 1] = m end
+                end
+            end
+
+            if obj:IsA("Model") then
+                consider(obj)
+            elseif obj:IsA("Folder") then
+                for _, sub in ipairs(obj:GetChildren()) do
+                    scanned = scanned + 1
+                    if scanned > 1500 then break end
+                    consider(sub)
+                end
+            end
+        end
+    end
+    return out
+end
+
+local function hbApply()
+    local n = 0
+
+    if HB.method == 2 then
+        -- 方式 2：整体缩放（走 Model:ScaleTo，连骨骼/焊接一起放大）
+        for _, model in ipairs(hbTargets()) do
+            if not HB.saved[model] then HB.saved[model] = { scale = model:GetScale() } end
+            pcall(function() model:ScaleTo(HB.scale) end)
+            n = n + 1
+        end
+    elseif HB.method == 3 then
+        -- 方式 3：在目标身上焊一个隐形大块（名字可自定义）
+        for _, model in ipairs(hbTargets()) do
+            local hrp = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
+            if hrp then
+                local existing = model:FindFirstChild(HB.blockName .. "_XY")
+                if not existing then
+                    local part = Instance.new("Part")
+                    part.Name = HB.blockName .. "_XY"
+                    part.Size = Vector3.new(6, 6, 6) * HB.scale
+                    part.Transparency = 1
+                    part.CanCollide = false
+                    part.Massless = true
+                    part.Anchored = false
+                    part.CFrame = hrp.CFrame
+                    part.Parent = model
+                    local weld = Instance.new("WeldConstraint")
+                    weld.Part0 = hrp
+                    weld.Part1 = part
+                    weld.Parent = part
+                    HB.blocks[#HB.blocks + 1] = part
+                    n = n + 1
+                else
+                    pcall(function() existing.Size = Vector3.new(6, 6, 6) * HB.scale end)
+                    n = n + 1
+                end
+            end
+        end
+    else
+        -- 方式 1：改部件尺寸（默认）
+        for _, model in ipairs(hbTargets()) do
+            for _, part in ipairs(model:GetDescendants()) do
+                if part:IsA("BasePart") and hbPartWanted(part.Name) then
+                    local rec = HB.saved[part]
+                    if not rec or rec.size == nil then
+                        rec = { size = part.Size, collide = part.CanCollide, massless = part.Massless }
+                        HB.saved[part] = rec
+                        -- 游戏若把尺寸改回去，立刻再撑开（比 0.4 秒轮询快得多）
+                        local conn
+                        conn = part:GetPropertyChangedSignal("Size"):Connect(function()
+                            if not HB.on or HB.method ~= 1 then return end
+                            pcall(function() part.Size = rec.size * HB.scale end)
+                        end)
+                        HB.hooks[#HB.hooks + 1] = conn
+                    end
+                    pcall(function()
+                        part.Size = rec.size * HB.scale
+                        part.CanCollide = false
+                        part.Massless = true
+                    end)
+                    n = n + 1
+                end
+            end
+        end
+    end
+
+    HB.count = n
+    pcall(function()
+        hbStat:SetTitle(table.concat({
+            ("范围: %s | 方式 %s | 倍率 %.1fx | 已放大 %d 个"):format(
+                HB.on and "开启" or "关闭",
+                ({"改部件", "整体缩放", "叠加碰撞块"})[HB.method] or "?",
+                HB.scale, n),
+            ("目标: 玩家 %s | NPC %s | 怪物 %s | 僵尸 %s"):format(
+                HB.players and "开" or "关", HB.npcs and "开" or "关",
+                HB.monsters and "开" or "关", HB.zombies and "开" or "关"),
+            ("部位: 头 %s | 躯干 %s | 四肢 %s | 自定义 %d 个"):format(
+                HB.selHead and "开" or "关", HB.selTorso and "开" or "关",
+                HB.selLimbs and "开" or "关", (function()
+                    local n = 0
+                    for _ in pairs(HB.custom) do n = n + 1 end
+                    return n
+                end)()),
+        }, "\n"))
+    end)
+end
+
+local function hbRestore()
+    for _, conn in ipairs(HB.hooks) do pcall(function() conn:Disconnect() end) end
+    HB.hooks = {}
+    for obj, rec in pairs(HB.saved) do
+        pcall(function()
+            if obj:IsA("Model") and rec.scale then
+                obj:ScaleTo(rec.scale)                 -- 方式 2
+            elseif rec.size then
+                obj.Size = rec.size                    -- 方式 1
+                obj.CanCollide = rec.collide
+                obj.Massless = rec.massless
+            end
+        end)
+    end
+    for _, part in ipairs(HB.blocks) do pcall(function() part:Destroy() end) end   -- 方式 3
+    HB.blocks = {}
+    HB.saved = {}
+    HB.count = 0
+    pcall(function()
+        hbStat:SetTitle("范围: 已关闭，所有部件尺寸已还原")
+    end)
+end
+
+hbSec:Toggle({
+    Title = "放大对手 Hitbox（范围）",
+    Value = false,
+    Callback = function(st)
+        HB.on = st
+        if st then pcall(hbApply) else pcall(hbRestore) end
+    end,
+})
+
+hbSec:Input({ Title = "放大倍率（默认 2.5，1=原样）", Placeholder = "2.5", Value = "", Callback = function(v)
+    local n = tonumber(v)
+    if n and n >= 1 then HB.scale = n end
+    if HB.on then pcall(hbApply) end
+end })
+
+hbSec:Toggle({ Title = "包含玩家", Value = true, Callback = function(st)
+    HB.players = st
+    if HB.on then pcall(hbApply) end
+end })
+
+hbSec:Toggle({ Title = "包含 NPC", Value = true, Callback = function(st)
+    HB.npcs = st
+    if HB.on then pcall(hbApply) end
+end })
+
+hbSec:Toggle({ Title = "包含怪物", Value = true, Callback = function(st)
+    HB.monsters = st
+    if HB.on then pcall(hbApply) end
+end })
+
+hbSec:Toggle({ Title = "包含僵尸", Value = true, Callback = function(st)
+    HB.zombies = st
+    if HB.on then pcall(hbApply) end
+end })
+
+hbSec:Button({ Title = "放大方式：改部件（点我切换 改部件/整体缩放/叠加碰撞块）", Callback = function(b)
+    HB.method = HB.method % 3 + 1
+    pcall(function()
+        b:SetTitle(("放大方式：%s（点我切换）"):format(({"改部件", "整体缩放", "叠加碰撞块"})[HB.method]))
+    end)
+    if HB.on then pcall(hbRestore) if HB.on then pcall(hbApply) end end
+end })
+
+hbSec:Input({ Title = "重刷间隔（秒，默认 0.4）", Placeholder = "0.4", Value = "", Callback = function(v)
+    local n = tonumber(v)
+    if n and n >= 0.1 then HB.interval = n end
+end })
+
+hbSec:Input({ Title = "叠加块名字（方式3用，默认 HumanoidRootPart）", Placeholder = "HumanoidRootPart", Value = "", Callback = function(v)
+    if v and v ~= "" then HB.blockName = v end
+end })
+
+hbSec:Toggle({ Title = "部位：头部", Value = true, Callback = function(st)
+    HB.selHead = st
+    if HB.on then pcall(hbApply) end
+end })
+
+hbSec:Toggle({ Title = "部位：躯干", Value = true, Callback = function(st)
+    HB.selTorso = st
+    if HB.on then pcall(hbApply) end
+end })
+
+hbSec:Toggle({ Title = "部位：四肢", Value = true, Callback = function(st)
+    HB.selLimbs = st
+    if HB.on then pcall(hbApply) end
+end })
+
+hbSec:Input({ Title = "自定义部位名（逗号分隔，如 Head,Torso,MeshPart）", Placeholder = "留空=只用上面三类", Value = "", Callback = function(v)
+    HB.custom = {}
+    for name in tostring(v):gmatch("[^,，%s]+") do
+        HB.custom[name:lower()] = true
+    end
+    if HB.on then pcall(hbApply) end
+end })
+
+hbSec:Button({ Title = "立即应用一次", Callback = function()
+    pcall(hbApply)
+end })
+
+hbSec:Button({ Title = "还原所有尺寸", Callback = function()
+    pcall(hbRestore)
+end })
+
+task.spawn(function()
+    while true do
+        if HB.on then pcall(hbApply) end
+        task.wait(HB.interval or 0.4)
+    end
+end)
+
+
 
     
 --[[
@@ -6455,6 +6771,29 @@ end })
 
 tool:Button({ Title = "USA（卡密：USA AER）", Callback = function()
         getgenv().USA="作者莫羽免费请勿倒卖"Load("https://raw.githubusercontent.com/boyscp/beta/main/USA.lua")
+end })
+
+-- ===== 通用 Hub（新加）=====
+local hubSec = Tab:Section({ Title = "『通用 Hub』" })
+
+hubSec:Button({ Title = "VR7 通用 Hub", Callback = function()
+    Load("https://scriptblox.com/raw/Universal-Script-VR7-45290")
+end })
+
+hubSec:Button({ Title = "Booster 通用（免key）", Callback = function()
+    Load("https://scriptblox.com/raw/Universal-Script-KEYLESS-Booster-OP-233314")
+end })
+
+hubSec:Button({ Title = "PlayerTools 通用", Callback = function()
+    Load("https://scriptblox.com/raw/Universal-Script-PlayerTools-239952")
+end })
+
+hubSec:Button({ Title = "Car Crushers 2（Kitty Hub）", Callback = function()
+    Load("https://whimper.xyz/kitty")
+end })
+
+hubSec:Button({ Title = "Vehicle Legends", Callback = function()
+    Load("https://raw.githubusercontent.com/Marco8642/science/main/Vehicle%20legends")
 end })
 
 
