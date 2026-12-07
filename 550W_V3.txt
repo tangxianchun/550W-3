@@ -637,6 +637,267 @@ local ui = {
     end,
 }
 
+-- =========================================================
+-- 开场动画 + 通知弹窗（带跳过）
+-- =========================================================
+do
+    -- 清理上一次残留的开场 GUI（脚本被重复执行时不会叠加两层动画）
+    for _, host in ipairs({ CoreGui, LocalPlayer:FindFirstChild("PlayerGui") }) do
+        if host then
+            for _, obj in ipairs(host:GetChildren()) do
+                if obj:IsA("ScreenGui") and obj.Name == "XY_Splash" then
+                    pcall(function() obj:Destroy() end)
+                end
+            end
+        end
+    end
+
+    local TS = game:GetService("TweenService")
+    local splashParent
+    do
+        local ok, g = pcall(function() return gethui and gethui() end)
+        splashParent = (ok and g) or CoreGui
+    end
+
+    -- 开场期间先藏主面板，动画结束再弹出来
+    local function playIntro()
+    -- 允许重复播放：先把上一次的开场 GUI 清掉
+    for _, host in ipairs({ CoreGui, LocalPlayer:FindFirstChild("PlayerGui") }) do
+        if host then
+            for _, obj in ipairs(host:GetChildren()) do
+                if obj:IsA("ScreenGui") and obj.Name == "XY_Splash" then
+                    pcall(function() obj:Destroy() end)
+                end
+            end
+        end
+    end
+
+    local mainFrame, mainGui, mainOrder = nil, nil, nil
+    pcall(function()
+        mainFrame = MainWindow.UIElements.Main
+        if mainFrame then
+            mainFrame.Visible = false
+            MainWindow.Closed = true
+            local p = mainFrame.Parent
+            while p and not p:IsA("ScreenGui") do p = p.Parent end
+            if p then
+                mainGui = p
+                mainOrder = p.DisplayOrder
+                p.DisplayOrder = 50          -- 压到开场遮罩下面
+            end
+        end
+    end)
+
+    -- 开场期间：渲染前压制 + 拦截 Open 调用，保证一帧都不露出来
+    local splashActive = true
+    local realOpen = MainWindow.Open
+    if realOpen then
+        MainWindow.Open = function(self, ...)
+            if splashActive then return end
+            return realOpen(self, ...)
+        end
+    end
+    local guardConn
+    pcall(function()
+        guardConn = game:GetService("RunService").RenderStepped:Connect(function()
+            if not splashActive then return end
+            pcall(function()
+                if mainFrame and mainFrame.Visible then
+                    mainFrame.Visible = false
+                    MainWindow.Closed = true
+                end
+                if mainGui and mainGui.DisplayOrder ~= 50 then mainGui.DisplayOrder = 50 end
+            end)
+        end)
+    end)
+
+    local sg = Instance.new("ScreenGui")
+    sg.Name = "XY_Splash"
+    sg.IgnoreGuiInset = true
+    sg.ResetOnSpawn = false
+    sg.DisplayOrder = 200
+    pcall(function() sg.Parent = splashParent end)
+    if not sg.Parent then sg.Parent = LocalPlayer:WaitForChild("PlayerGui") end
+
+    -- 全屏遮罩（淡入）
+    local mask = Instance.new("Frame")
+    mask.Size = UDim2.new(1, 0, 1, 0)
+    mask.BackgroundColor3 = Color3.fromRGB(8, 8, 12)
+    mask.BackgroundTransparency = 1
+    mask.BorderSizePixel = 0
+    mask.Parent = sg
+
+    -- 中间的卡片
+    local card = Instance.new("Frame")
+    card.Size = UDim2.new(0, 330, 0, 216)
+    card.Position = UDim2.new(0.5, -165, 0.5, -108)
+    card.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
+    card.BackgroundTransparency = 0.05
+    card.BorderSizePixel = 0
+    card.Parent = sg
+    Instance.new("UICorner", card).CornerRadius = UDim.new(0, 14)
+    local cardStroke = Instance.new("UIStroke")
+    cardStroke.Thickness = 2
+    cardStroke.Color = Color3.fromRGB(150, 120, 255)
+    cardStroke.Transparency = 1
+    cardStroke.Parent = card
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1, -20, 0, 46)
+    title.Position = UDim2.new(0, 12, 0, 20)
+    title.BackgroundTransparency = 1
+    title.Font = Enum.Font.GothamBlack
+    title.TextSize = 30
+    title.TextColor3 = Color3.fromRGB(255, 255, 255)
+    title.Text = "星月交辉"
+    title.TextTransparency = 1
+    title.Parent = card
+    local tg = Instance.new("UIGradient")
+    tg.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 190, 120)),
+        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(230, 140, 255)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 200, 255)),
+    })
+    tg.Parent = title
+
+    local sub = Instance.new("TextLabel")
+    sub.Size = UDim2.new(1, -20, 0, 22)
+    sub.Position = UDim2.new(0, 12, 0, 66)
+    sub.BackgroundTransparency = 1
+    sub.Font = Enum.Font.Gotham
+    sub.TextSize = 13
+    sub.TextColor3 = Color3.fromRGB(190, 190, 205)
+    sub.Text = "WindUI · V4.2.0 · 正在加载"
+    sub.TextTransparency = 1
+    sub.Parent = card
+
+    -- 进度条
+    local barBg = Instance.new("Frame")
+    barBg.Size = UDim2.new(1, -40, 0, 8)
+    barBg.Position = UDim2.new(0, 20, 0, 96)
+    barBg.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+    barBg.BorderSizePixel = 0
+    barBg.Parent = card
+    Instance.new("UICorner", barBg).CornerRadius = UDim.new(1, 0)
+
+    local bar = Instance.new("Frame")
+    bar.Size = UDim2.new(0, 0, 1, 0)
+    bar.BackgroundColor3 = Color3.fromRGB(160, 120, 255)
+    bar.BorderSizePixel = 0
+    bar.Parent = barBg
+    Instance.new("UICorner", bar).CornerRadius = UDim.new(1, 0)
+
+    -- 通知文字（弹窗内容）
+    local note = Instance.new("TextLabel")
+    note.Size = UDim2.new(1, -30, 0, 56)
+    note.Position = UDim2.new(0, 15, 0, 112)
+    note.BackgroundTransparency = 1
+    note.Font = Enum.Font.Gotham
+    note.TextSize = 12
+    note.TextWrapped = true
+    note.TextXAlignment = Enum.TextXAlignment.Left
+    note.TextColor3 = Color3.fromRGB(210, 210, 220)
+    note.TextTransparency = 1
+    note.Text = "已加载 21 个分组 · 通用 / 传送 / 人物 / 音乐 / 更多游戏脚本\nV4.2.0：开场动画 · 性能优化 · 车辆加速 · 点击器 · 即时互动"
+    note.Parent = card
+
+    -- 跳过按钮
+    local skip = Instance.new("TextButton")
+    skip.Size = UDim2.new(0, 112, 0, 32)
+    skip.Position = UDim2.new(0.5, -56, 1, -42)
+    skip.BackgroundColor3 = Color3.fromRGB(70, 60, 110)
+    skip.BorderSizePixel = 0
+    skip.Font = Enum.Font.GothamBold
+    skip.TextSize = 13
+    skip.TextColor3 = Color3.fromRGB(255, 255, 255)
+    skip.Text = "跳过"
+    skip.BackgroundTransparency = 1
+    skip.Parent = card
+    Instance.new("UICorner", skip).CornerRadius = UDim.new(0, 8)
+
+    -- 动画序列
+    local closed, opened = false, false
+    local function closeSplash()
+        if closed then return end
+        closed = true
+
+        -- 跳过 = 快进动画（先让进度条 0.12 秒填满，再快速收场），不是硬切
+        pcall(function()
+            TS:Create(bar, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+                { Size = UDim2.new(1, 0, 1, 0) }):Play()
+        end)
+        task.wait(0.14)
+
+        pcall(function()
+            local out = TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+            TS:Create(mask, out, { BackgroundTransparency = 1 }):Play()
+            TS:Create(card, out, { Size = UDim2.new(0, 280, 0, 170),
+                Position = UDim2.new(0.5, -140, 0.5, -85), BackgroundTransparency = 1 }):Play()
+            for _, t in ipairs({ title, sub, note, skip }) do
+                TS:Create(t, out, { TextTransparency = 1 }):Play()
+            end
+            TS:Create(cardStroke, out, { Transparency = 1 }):Play()
+            task.wait(0.24)
+            pcall(function() sg:Destroy() end)
+        end)
+
+        -- 动画彻底结束后，才放开限制并弹一次主界面
+        splashActive = false
+        if guardConn then pcall(function() guardConn:Disconnect() end) guardConn = nil end
+        if opened then return end
+        opened = true
+        pcall(function()
+            if mainGui then mainGui.DisplayOrder = mainOrder or 999 end
+            if mainFrame then mainFrame.Visible = true; MainWindow.Closed = false end
+            if realOpen then realOpen(MainWindow) end
+        end)
+    end
+
+    skip.MouseButton1Click:Connect(function() closeSplash() end)
+
+    task.spawn(function()
+        local t1 = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+        -- 遮罩淡入
+        TS:Create(mask, TweenInfo.new(0.35), { BackgroundTransparency = 0.05 }):Play()
+        task.wait(0.15)
+        -- 卡片弹入：从稍小放大 + 描边亮起
+        card.Size = UDim2.new(0, 268, 0, 172)
+        card.Position = UDim2.new(0.5, -134, 0.5, -86)
+        card.BackgroundTransparency = 1
+        TS:Create(card, t1, { Size = UDim2.new(0, 330, 0, 216), Position = UDim2.new(0.5, -165, 0.5, -108),
+            BackgroundTransparency = 0.05 }):Play()
+        TS:Create(cardStroke, t1, { Transparency = 0.2 }):Play()
+        task.wait(0.12)
+        -- 标题 / 副标题 / 通知逐行淡入
+        TS:Create(title, TweenInfo.new(0.45), { TextTransparency = 0 }):Play()
+        task.wait(0.18)
+        TS:Create(sub, TweenInfo.new(0.4), { TextTransparency = 0 }):Play()
+        TS:Create(note, TweenInfo.new(0.4), { TextTransparency = 0.1 }):Play()
+        TS:Create(skip, TweenInfo.new(0.4), { BackgroundTransparency = 0 }):Play()
+        -- 进度条 2.2 秒填满
+        TS:Create(bar, TweenInfo.new(2.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+            { Size = UDim2.new(1, 0, 1, 0) }):Play()
+        task.wait(2.25)
+        if not closed then closeSplash() end
+    end)
+
+    -- 跳过键（键盘环境顺手也给一个）
+    UISvc.InputBegan:Connect(function(input, processed)
+        if closed or processed then return end
+        if input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.Return then
+            closeSplash()
+        end
+    end)
+    end   -- playIntro 结束
+
+    _G.XY_PlayIntro = playIntro      -- 供「重播开场动画」按钮调用
+
+    if not _G.XY_SplashDone then
+        _G.XY_SplashDone = true
+        playIntro()
+    end
+end
+
 LazyTab("信息", '103428026269268', function(Tab)
 
 local bin = Tab:Section({ Title = "版本:『Public beta version』", Opened = true })
@@ -667,25 +928,24 @@ bin:Paragraph({ Title = "作者QQ群：781759165" })
 
 bin:Paragraph({ Title = "作者QQ频道：868h663073" })
 
-bin:Paragraph({ Title = "当前版本：V4.1.0（WindUI 全量重构版，2026-12-06）" })
+bin:Paragraph({ Title = "当前版本：V4.2.0（WindUI 功能扩展版，2026-12-07）" })
 
 bin:Paragraph({ Title = "更新日志：" })
 
-bin:Paragraph({ Title = "==== V4.1.0 大更新总览 ====" })
-bin:Paragraph({ Title = "【核心修复】原文件有「超过 200 个局部变量」的编译错误，整脚本根本跑不起来；现已重构作用域，首次真正可运行" })
-bin:Paragraph({ Title = "【UI 重构】全部换成 WindUI 原生写法（Tab / Section / Button / Toggle / Slider / Dropdown / Input / Paragraph），旧适配层已删除" })
-bin:Paragraph({ Title = "【性能】89 个标签改为惰性构建，点开才建内容；缓存坐标命中对象、UI 刷新限流、循环用 os.clock 对齐，不再越挂越卡" })
-bin:Paragraph({ Title = "【游戏库】69 个游戏合并进「更多游戏脚本」，下拉 + 输入框实时筛选，选中即跳页并展开脚本" })
-bin:Paragraph({ Title = "【图标】23 个左侧选项全部换成语义匹配的图标（信息/准星/放大镜/星/盾/链接/音符/齿轮/键盘/火/流星/门/手柄…）" })
-bin:Paragraph({ Title = "【音乐】新增 Persona 3 Reload 与明日方舟分组（站内真实存在的音效/同名曲），并支持自定义音频 ID 播放与停止" })
-bin:Paragraph({ Title = "【点击器】6 种点击方式（VirtualUser / VIM / mouse1click / firesignal / connections / Prompt），可缩小、可拖动、可隐藏鼠标指针" })
-bin:Paragraph({ Title = "【车辆加速】原生模式（只改 MaxSpeed/Torque，转向不受影响）+ 推进器模式；目标速度/加速度/顺滑度/抓地力/角速度上限全部可调" })
-bin:Paragraph({ Title = "【车辆加速】悬浮按钮长按加速、点击模式可切换、可固定位置；默认目标速度 200、加速度 300、顺滑 100%、抓地 100%" })
-bin:Paragraph({ Title = "【传送】新增「传送」标签：选人传送、跟随、传送至最近玩家、高度偏移，传送后自动清零速度" })
-bin:Paragraph({ Title = "【UI 设置】背景半透明与「整块面板半透明（含按钮与文字）」两个开关，附带 25/50/80/95% 与 35/55/75% 档位" })
-bin:Paragraph({ Title = "【夜视/除雾】环境光 128 灰、Brightness 2、ClockTime 锁定 14 点、FogEnd 100000，同时压掉 Atmosphere 浓度" })
-bin:Paragraph({ Title = "【夜视/除雾】每帧渲染前压制，游戏改回来也顶不住；不闪、不白屏，关闭时完整还原原始值" })
-bin:Paragraph({ Title = "【其它】人物显示/名称改为本地实现（不再依赖远程、关得掉）；修复穿墙/无限跳/范围等连接泄漏；12 个丢失按钮已还原" })
+bin:Paragraph({ Title = "==== V4.2.0 本次大更新 ====" })
+bin:Paragraph({ Title = "【开场动画】新增开场动画，带跳过按钮" })
+bin:Paragraph({ Title = "【开场动画】支持重播（信息 → UI设置）" })
+bin:Paragraph({ Title = "【性能优化】新增独立分组『性能优化』（默认关闭）：一键关阴影/后处理/降画质，另有「立即清理内存与残留 GUI」" })
+bin:Paragraph({ Title = "【性能优化】追踪类功能改为候选缓存扫描（0.4 秒重建一次、单次上限 1200 节点），不再每帧全场景遍历" })
+bin:Paragraph({ Title = "【车辆加速】原生模式（只改 VehicleSeat 的 MaxSpeed/Torque，转向不受影响）+ 推进器模式（BodyVelocity 持续加速）" })
+bin:Paragraph({ Title = "【车辆加速】可调目标速度、加速度、转向顺滑度、横向抓地力、过弯降速、角速度上限；横向速度另可加助推" })
+bin:Paragraph({ Title = "【车辆加速】悬浮按钮「车」：长按加速、点击模式可切换、可固定位置；默认目标 200 / 加速 300" })
+bin:Paragraph({ Title = "【点击器】6 种点击方式可切换（VirtualUser / VIM / mouse1click / firesignal / connections / Prompt），面板可拖动、可隐藏鼠标指针" })
+bin:Paragraph({ Title = "【传送】传送到指定玩家、自动跟随、传送到最近玩家、高度偏移；新增『点击传送』：点场景即传（射线落点），带「瞬」悬浮按钮" })
+bin:Paragraph({ Title = "【即时互动】独立分组：自动即时互动（间隔/范围可调）+ 互动时间（自定义 ProximityPrompt 长按时长，0=瞬发）" })
+bin:Paragraph({ Title = "【夜视/除雾】改为每帧渲染前压制，游戏改回来也顶不住；不闪、不白屏，关闭时完整还原原始光照与雾参数" })
+bin:Paragraph({ Title = "【UI 设置】背景半透明与「整块面板半透明（含按钮与文字）」两个开关，分别带 25/50/80/95% 与 35/55/75% 档位" })
+bin:Paragraph({ Title = "【稳定性】修复「超过 200 个局部变量」导致整脚本无法运行的问题；修复标签构建位置错误导致后续页面打不开；补回 12 个丢失按钮" })
 
 bin:Paragraph({ Title = "欢迎您，亲爱的"..game.Players.LocalPlayer.Name.. "" })
     
@@ -805,6 +1065,97 @@ local bin = Tab:Section({ Title = "UI设置" })
                 MainWindow:ToggleTransparency(true)
             end
             b:SetTitle(("当前透明度 %d%%（点我切换）"):format(math.floor(uiTransLevel * 100)))
+        end)
+    end })
+
+    -- =====================================================
+    -- 『性能优化』分组（默认全部关闭）
+    -- =====================================================
+    local perfSec = Tab:Section({ Title = "『性能优化』" })
+
+    -- ===== 手机性能模式 =====
+    local perfOn = false
+    local perfOrig = {}
+    local LgtP = game:GetService("Lighting")
+
+    local function setPerf(on)
+        if on then
+            if not perfOrig.shadows then
+                perfOrig.shadows = LgtP.GlobalShadows
+                perfOrig.diffuse = LgtP.EnvironmentDiffuseScale
+                perfOrig.specular = LgtP.EnvironmentSpecularScale
+                perfOrig.quality = nil
+            end
+            pcall(function() LgtP.GlobalShadows = false end)
+            pcall(function() LgtP.EnvironmentDiffuseScale = 0 end)
+            pcall(function() LgtP.EnvironmentSpecularScale = 0 end)
+            -- 后处理：模糊/光晕/景深会明显吃 GPU
+            for _, e in ipairs(LgtP:GetChildren()) do
+                if e:IsA("BlurEffect") then e.Enabled = false
+                elseif e:IsA("SunRaysEffect") then e.Enabled = false
+                elseif e:IsA("DepthOfFieldEffect") then e.Enabled = false
+                elseif e:IsA("BloomEffect") then e.Enabled = false end
+            end
+            -- 能拿到 settings() 的话，把画质降到最低
+            pcall(function()
+                local ok, st = pcall(function() return settings() end)
+                if ok and st and st.Rendering and perfOrig.quality == nil then
+                    perfOrig.quality = st.Rendering.QualityLevel
+                    st.Rendering.QualityLevel = 1
+                end
+            end)
+            -- 降低我们的追踪扫描频率
+            pcall(function() if _G.XY_SetScanSlow then _G.XY_SetScanSlow(true) end end)
+        else
+            pcall(function() LgtP.GlobalShadows = perfOrig.shadows end)
+            pcall(function() LgtP.EnvironmentDiffuseScale = perfOrig.diffuse or 0 end)
+            pcall(function() LgtP.EnvironmentSpecularScale = perfOrig.specular or 0 end)
+            for _, e in ipairs(LgtP:GetChildren()) do
+                if e:IsA("BlurEffect") or e:IsA("SunRaysEffect")
+                    or e:IsA("DepthOfFieldEffect") or e:IsA("BloomEffect") then
+                    pcall(function() e.Enabled = true end)
+                end
+            end
+            pcall(function()
+                if perfOrig.quality then
+                    local ok, st = pcall(function() return settings() end)
+                    if ok and st then st.Rendering.QualityLevel = perfOrig.quality end
+                end
+            end)
+        end
+        perfOn = on
+    end
+
+    perfSec:Toggle({ Title = "手机性能模式（关阴影/后处理，降画质）", Value = false, Callback = function(state)
+        pcall(setPerf, state)
+    end })
+
+    perfSec:Button({ Title = "立即清理内存与残留 GUI", Callback = function()
+        pcall(function() collectgarbage("collect") end)
+        -- 清掉我们自己的临时 GUI（保留主面板与开场）
+        local keep = { XY_Splash = true }
+        for _, host in ipairs({ CoreGui, LocalPlayer:FindFirstChild("PlayerGui") }) do
+            if host then
+                for _, obj in ipairs(host:GetChildren()) do
+                    if obj:IsA("ScreenGui") then
+                        local n = obj.Name
+                        if not keep[n] and (n:find("XY_") or n:lower():find("efclicker") or n:lower():find("gorge")) then
+                            pcall(function() obj:Destroy() end)
+                        end
+                    end
+                end
+            end
+        end
+        notify("已清理：内存回收 + 临时 GUI")
+    end })
+
+    bin:Button({ Title = "重播开场动画", Callback = function()
+        pcall(function()
+            if _G.XY_PlayIntro then
+                _G.XY_PlayIntro()
+            else
+                notify("开场动画模块未就绪")
+            end
         end)
     end })
 
@@ -1059,11 +1410,33 @@ local function gIsPlayerChar(m)
     return false
 end
 
+local function gDowned(m)
+    for _, key in ipairs({ "Downed", "IsDowned", "Knocked", "Dead", "IsDead", "Ragdolled" }) do
+        local ok, v = pcall(function() return m:GetAttribute(key) end)
+        if ok and v == true then return true end
+    end
+    local hum = m:FindFirstChildOfClass("Humanoid")
+    if hum then
+        local ok, st = pcall(function() return hum:GetState() end)
+        if ok and st and (st == Enum.HumanoidStateType.Dead or st == Enum.HumanoidStateType.FallingDown) then
+            return true
+        end
+        if hum.Health > 0 and hum.Health < 1 then return true end
+    end
+    local hrp = m:FindFirstChild("HumanoidRootPart")
+    if hrp then
+        local ok, up = pcall(function() return hrp.CFrame.UpVector.Y end)
+        if ok and up and up < 0.35 then return true end
+    end
+    return false
+end
+
 local function gAlive(m)
     if not (m and m:IsA("Model")) then return false end
     local hum = m:FindFirstChildOfClass("Humanoid")
     if not hum or hum.Health <= 0 then return false end
     if gIsPlayerChar(m) then return false end
+    if gDowned(m) then return false end
     return true
 end
 
@@ -1258,8 +1631,9 @@ end)
 
 -- ================= 自瞄（可自定义） =================
 local amSec = Tab:Section({ Title = "『自瞄（可自定义）』" })
-amSec:Paragraph({ Title = "锁定目标后按设定方式把准星带过去；平滑度越低越像人手" })
-local amStat = amSec:Paragraph({ Title = "状态：未开启" })
+
+-- 实时面板（放在分组第一项，跟车辆加速那样的文字面板）
+local amStat = amSec:Paragraph({ Title = "自瞄：未开启" })
 
 local AM = {
     on = false,
@@ -1273,11 +1647,39 @@ local AM = {
     fireRate = 0.12,
     predict = true,
     lead = 0.08,        -- 提前量（秒）
+    skipDown = true,    -- 忽略倒地/瘫痪的目标
+    onlyEnemy = true,   -- 只打敌人（排除队友）
 }
 local AM_TARGETS = { "怪物/NPC", "玩家", "全部" }
 local AM_PARTS = { "头", "身体" }
 local AM_AIMS = { "视角", "鼠标", "角色" }
 local amStatus, amCur = "未开启", nil
+
+-- 倒地判定：属性 / Humanoid 状态 / 躯体躺平 三种都查
+local function amDowned(model)
+    for _, key in ipairs({ "Downed", "IsDowned", "isDowned", "Knocked", "IsKnocked",
+                           "Dead", "IsDead", "Incapacitated", "Reviving", "Ragdolled" }) do
+        local ok, v = pcall(function() return model:GetAttribute(key) end)
+        if ok and v == true then return true end
+    end
+    local hum = model:FindFirstChildOfClass("Humanoid")
+    if hum then
+        local ok, st = pcall(function() return hum:GetState() end)
+        if ok and st then
+            if st == Enum.HumanoidStateType.Dead or st == Enum.HumanoidStateType.FallingDown then
+                return true
+            end
+        end
+        if hum.PlatformStand and hum.Health <= 0 then return true end
+        if hum.Health > 0 and hum.Health < 1 then return true end
+    end
+    local hrp = model:FindFirstChild("HumanoidRootPart")
+    if hrp then
+        local ok, up = pcall(function() return hrp.CFrame.UpVector.Y end)
+        if ok and up and up < 0.35 then return true end     -- 躺平/翻倒
+    end
+    return false
+end
 
 local function amRoot()
     local ch = LocalPlayer.Character
@@ -1286,6 +1688,7 @@ end
 
 local function amAlive(model)
     if not model:IsA("Model") then return false, nil end
+    if AM.skipDown and amDowned(model) then return false, nil end
     if Players:GetPlayerFromCharacter(model) then return false, nil end
     for _, pl in ipairs(Players:GetPlayers()) do
         if pl.Character == model then return false, nil end
@@ -1304,6 +1707,57 @@ local function amAlive(model)
     if hrp and model:FindFirstChild("Head") then return true, hrp end
     return false, nil
 end
+
+-- 候选缓存：每 0.4 秒重建一次，避免每帧全场景扫描
+local amCache, amCacheAt, amCacheMode = {}, 0, 0
+local function amRefreshCache()
+    local now = os.clock()
+    if now - amCacheAt < 0.4 and amCacheMode == AM.targetMode then return end
+    amCacheAt, amCacheMode = now, AM.targetMode
+    local list = {}
+    if AM.targetMode ~= 2 then
+        local scanned = 0
+        for _, obj in ipairs(workspace:GetChildren()) do
+            -- 先看顶层 Model
+            if obj:IsA("Model") then
+                scanned = scanned + 1
+                local okM, part = amAlive(obj)
+                if okM and part then list[#list + 1] = { model = obj, part = part } end
+            elseif obj:IsA("Folder") or obj:IsA("Model") then
+                -- 再看一层的容器（怪物常放文件夹里）
+                for _, sub in ipairs(obj:GetChildren()) do
+                    scanned = scanned + 1
+                    if scanned > 1200 then break end
+                    if sub:IsA("Model") then
+                        local okM, part = amAlive(sub)
+                        if okM and part then list[#list + 1] = { model = sub, part = part } end
+                    end
+                end
+            end
+            if scanned > 1200 then break end
+        end
+    end
+    amCache = list
+end
+
+-- 队友判定：同 Team / 同 TeamColor 视为友方
+local function amIsTeammate(pl)
+    if not AM.onlyEnemy then return false end
+    local me = LocalPlayer
+    local okT, myTeam = pcall(function() return me.Team end)
+    local okC, myColor = pcall(function() return me.TeamColor end)
+    if okT and myTeam then
+        local ok, other = pcall(function() return pl.Team end)
+        if ok and other and other == myTeam then return true end
+    end
+    if okC and myColor then
+        local ok, other = pcall(function() return pl.TeamColor end)
+        if ok and other and other == myColor then return true end
+    end
+    return false
+end
+
+local amEnemyCount = 0
 
 local function amPick()
     local root = amRoot()
@@ -1330,23 +1784,25 @@ local function amPick()
     if AM.targetMode == 2 or AM.targetMode == 3 then
         for _, pl in ipairs(Players:GetPlayers()) do
             if pl ~= LocalPlayer then
-                local ch = pl.Character
-                local r = ch and (ch:FindFirstChild("HumanoidRootPart"))
-                consider(ch, r)
+                if not amIsTeammate(pl) then
+                    local ch = pl.Character
+                    local r = ch and (ch:FindFirstChild("HumanoidRootPart"))
+                    consider(ch, r)
+                end
             end
         end
     end
+    local cnt = 0
     if AM.targetMode == 1 or AM.targetMode == 3 then
-        local scanned = 0
-        for _, obj in ipairs(workspace:GetDescendants()) do
-            scanned = scanned + 1
-            if scanned > 20000 then break end
-            if obj:IsA("Model") then
-                local okM, part = amAlive(obj)
-                if okM then consider(obj, part) end
+        amRefreshCache()
+        for _, entry in ipairs(amCache) do
+            if entry.part and entry.part.Parent then
+                cnt = cnt + 1
+                consider(entry.model, entry.part)
             end
         end
     end
+    amEnemyCount = cnt
     return best, bestDist
 end
 
@@ -1403,10 +1859,164 @@ local function amFire()
     end)
 end
 
+-- ===== 自瞄悬浮按钮（显示 / 长按或点击 / 固定）=====
+local amBtnGui, amBtn = nil, nil
+local amBtnShown, amBtnPin, amBtnHold = false, false, true
+
+local function amBtnParent()
+    local ok, g = pcall(function() return gethui and gethui() end)
+    if ok and g then return g end
+    ok, g = pcall(function() return game:GetService("CoreGui") end)
+    if ok and g then return g end
+    return LocalPlayer:WaitForChild("PlayerGui")
+end
+
+local function amPaintBtn()
+    if not (amBtn and amBtn.Parent) then return end
+    if AM.on then
+        amBtn.BackgroundColor3 = Color3.fromRGB(70, 140, 200)
+        amBtn.Text = "瞄ON"
+    else
+        amBtn.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
+        amBtn.Text = "瞄"
+    end
+end
+
+local function amBuildBtn()
+    if amBtnGui then return end
+    amBtnGui = Instance.new("ScreenGui")
+    amBtnGui.Name = "XY_AimBtn"
+    amBtnGui.IgnoreGuiInset = true
+    amBtnGui.ResetOnSpawn = false
+    amBtnGui.DisplayOrder = 71
+    pcall(function() amBtnGui.Parent = amBtnParent() end)
+    if not amBtnGui.Parent then amBtnGui.Parent = LocalPlayer:WaitForChild("PlayerGui") end
+
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(0, 62, 0, 62)
+    b.Position = UDim2.new(1, -78, 0, 400)
+    b.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
+    b.BackgroundTransparency = 0.08
+    b.BorderSizePixel = 0
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 14
+    b.TextColor3 = Color3.new(1, 1, 1)
+    b.Text = "瞄"
+    b.AutoButtonColor = false
+    b.Parent = amBtnGui
+    Instance.new("UICorner", b).CornerRadius = UDim.new(1, 0)
+    local st = Instance.new("UIStroke")
+    st.Thickness = 2
+    st.Color = Color3.fromRGB(150, 170, 255)
+    st.Transparency = 0.35
+    st.Parent = b
+    amBtn = b
+
+    local downAt, dragStart, startPos, moved = 0, nil, nil, false
+
+    b.MouseButton1Down:Connect(function()
+        downAt, moved = os.clock(), false
+        if amBtnHold then AM.on = true; amPaintBtn() end
+    end)
+
+    b.MouseButton1Up:Connect(function()
+        if amBtnHold then
+            AM.on = false
+        elseif not moved and os.clock() - downAt < 2 then
+            AM.on = not AM.on
+        end
+        amPaintBtn()
+        pcall(function()
+            amStat:SetTitle(table.concat({
+                ("状态: %s | 开火 %s | 预测 %s"):format(AM.on and "自瞄中" or "停止", AM.fire and "开" or "关", AM.predict and "开" or "关"),
+                ("参数: 平滑 %d%% | FOV %d° | 距离 %d | 提前 %.2fs | 间隔 %.2fs")
+                    :format(math.floor(AM.smooth * 100), math.floor(AM.fov), math.floor(AM.range), AM.lead, AM.fireRate),
+                ("目标: %s · 部位 %s · 方式 %s"):format(AM_TARGETS[AM.targetMode], AM_PARTS[AM.part], AM_AIMS[AM.aimMode]),
+                ("敌情: %s | 结果: %s"):format(
+                    amEnemyCount > 0 and (amEnemyCount .. " 个目标在范围内") or "范围内无敌人", amStatus),
+            }, "\n"))
+        end)
+    end)
+
+    -- 拖动（固定时禁拖）
+    b.InputBegan:Connect(function(i)
+        if amBtnPin then return end
+        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragStart, startPos = i.Position, b.Position
+        end
+    end)
+    UISvc.InputChanged:Connect(function(i)
+        if amBtnPin or not dragStart then return end
+        if i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch then
+            local d = i.Position - dragStart
+            if math.abs(d.X) > 8 or math.abs(d.Y) > 8 then
+                moved = true
+                if amBtnHold then AM.on = false end
+                b.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+            end
+        end
+    end)
+    UISvc.InputEnded:Connect(function() dragStart = nil end)
+
+    amPaintBtn()
+end
+
+amSec:Toggle({
+    Title = "显示自瞄悬浮窗按钮",
+    Value = false,
+    Callback = function(st)
+        amBtnShown = st
+        if st then
+            amBuildBtn()
+            if amBtnGui then amBtnGui.Enabled = true end
+            amPaintBtn()
+        elseif amBtnGui then
+            amBtnGui.Enabled = false
+            AM.on = false
+            amPaintBtn()
+        end
+    end,
+})
+
+amSec:Toggle({
+    Title = "悬浮窗：点击模式（开=点一下切换，关=长按）",
+    Value = false,
+    Callback = function(st)
+        amBtnHold = not st
+    end,
+})
+
+amSec:Toggle({
+    Title = "固定悬浮窗位置（防误拖）",
+    Value = false,
+    Callback = function(st)
+        amBtnPin = st
+    end,
+})
+
+task.spawn(function()
+    while true do
+        if amBtnShown then pcall(amPaintBtn) end
+        task.wait(0.3)
+    end
+end)
+
 amSec:Toggle({
     Title = "自瞄开关",
     Value = false,
-    Callback = function(st) AM.on = st end,
+    Callback = function(st)
+        AM.on = st
+        pcall(function()
+            amStat:SetTitle(table.concat({
+                ("状态: %s | 开火 %s | 预测 %s"):format(AM.on and "自瞄中" or "停止", AM.fire and "开" or "关", AM.predict and "开" or "关"),
+                ("参数: 平滑 %d%% | FOV %d° | 距离 %d | 提前 %.2fs | 间隔 %.2fs")
+                    :format(math.floor(AM.smooth * 100), math.floor(AM.fov), math.floor(AM.range), AM.lead, AM.fireRate),
+                ("目标: %s · 部位 %s · 方式 %s")
+                    :format(AM_TARGETS[AM.targetMode], AM_PARTS[AM.part], AM_AIMS[AM.aimMode]),
+                ("结果: " .. amStatus),
+            }, "\n"))
+        end)
+    end,
 })
 
 amSec:Toggle({
@@ -1434,6 +2044,18 @@ amSec:Toggle({
     Title = "预测目标移动（打提前量）",
     Value = true,
     Callback = function(st) AM.predict = st end,
+})
+
+amSec:Toggle({
+    Title = "只打敌人（排除队友）",
+    Value = true,
+    Callback = function(st) AM.onlyEnemy = st end,
+})
+
+amSec:Toggle({
+    Title = "忽略倒地/瘫痪的目标",
+    Value = true,
+    Callback = function(st) AM.skipDown = st end,
 })
 
 amSec:Input({ Title = "平滑度 %（默认 35，100=瞬吸）", Placeholder = "35", Value = "", Callback = function(v)
@@ -1490,7 +2112,18 @@ task.spawn(function()
             else
                 amStatus = ("视线内没有目标（%s，FOV %d°）"):format(AM_TARGETS[AM.targetMode], math.floor(AM.fov))
             end
-            pcall(function() amStat:SetTitle("状态：" .. amStatus) end)
+            pcall(function()
+                amStat:SetTitle(table.concat({
+                    ("状态: %s | 开火 %s | 预测 %s"):format(AM.on and "自瞄中" or "停止", AM.fire and "开" or "关", AM.predict and "开" or "关"),
+                    ("参数: 平滑 %d%% | FOV %d° | 距离 %d | 提前 %.2fs | 间隔 %.2fs")
+                        :format(math.floor(AM.smooth * 100), math.floor(AM.fov), math.floor(AM.range), AM.lead, AM.fireRate),
+                    ("目标: %s · 部位 %s · 方式 %s")
+                        :format(AM_TARGETS[AM.targetMode], AM_PARTS[AM.part], AM_AIMS[AM.aimMode]),
+                    ("敌情: %s | 结果: %s"):format(
+                        amEnemyCount > 0 and (amEnemyCount .. " 个目标在范围内") or "范围内无敌人",
+                        amStatus),
+                }, "\n"))
+            end)
             task.wait(AM.fire and AM.fireRate or 0.03)
         else
             task.wait(0.3)
