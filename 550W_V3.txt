@@ -2585,22 +2585,29 @@ LazyTab("人物", '88356197807286', function(Tab)
 -- 游戏每帧想改回原值也没用，这里每 0.1 秒校正一次；
 -- 换角色（重生）后也会继续生效。
 -- =========================================================
-local lock = { speed = 16, jump = 50, fov = 70, on = true }
+local lock = { speed = 16, jump = 50, fov = 70,
+                on = false,         -- 总开关（持续锁定）
+                speedOn = false,    -- 加速 loop
+                jumpOn = false,     -- 跳跃 loop
+                speedVal = nil,     -- 保存原值
+                jumpVal = nil,
+                tpOn = false,       -- TP Walk
+                tpSpeed = 60,       -- TP Walk 速度 studs/s
+                tpMax = 4,          -- 单帧最大步长（太大容易穿图/掉落）
+                tpCam = false,      -- 没有移动输入时朝相机方向走
+                heightOn = false,   -- 用 JumpHeight 模式
+                height = 50,
+                heightVal = nil }
 
 local function applyLock()
     local ch = LocalPlayer.Character
-    local hum = ch and ch:FindFirstChildOfClass("Humanoid")
-    if hum then
+    -- 速度/跳跃已改为每帧无条件写入（见下方循环），这里只处理 FOV
+    if lock.on then
         pcall(function()
-            if hum.WalkSpeed ~= lock.speed then hum.WalkSpeed = lock.speed end
-            if hum.UseJumpPower == false then hum.UseJumpPower = true end
-            if hum.JumpPower ~= lock.jump then hum.JumpPower = lock.jump end
+            local cam = workspace.CurrentCamera
+            if cam and cam.FieldOfView ~= lock.fov then cam.FieldOfView = lock.fov end
         end)
     end
-    pcall(function()
-        local cam = workspace.CurrentCamera
-        if cam and cam.FieldOfView ~= lock.fov then cam.FieldOfView = lock.fov end
-    end)
 end
 
 do
@@ -2608,7 +2615,7 @@ do
     local inited = false
     local acc = 0
     RunSv.Heartbeat:Connect(function(dt)
-        if not lock.on then return end
+        if not (lock.on or lock.speedOn or lock.jumpOn or lock.heightOn) then return end
         acc = acc + dt
         if acc < 0.1 then return end
         acc = 0
@@ -2634,44 +2641,227 @@ do
     end)
 end
 
-local force = Tab:Section({ Title = "强制修改（防还原）" })
+local force = Tab:Section({ Title = "『基础修改』" })
+local forceStat = force:Paragraph({ Title = "模式: 未知（读不到角色）" })
+
+task.spawn(function()
+    while true do
+        pcall(function()
+            local ch = LocalPlayer.Character
+            local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+            forceStat:SetTitle(table.concat({
+                ("跳跃模式: %s | 加速 %s | 跳跃 %s"):format(
+                    hum and (hum.UseJumpPower and "JumpPower" or "JumpHeight") or "无角色",
+                    lock.speedOn and "开" or "关", (lock.heightOn and "开(高度)" or (lock.jumpOn and "开(力)" or "关"))),
+                ("实际数值: WalkSpeed %s | JumpPower %s | JumpHeight %s"):format(
+                    hum and math.floor(hum.WalkSpeed) or "-",
+                    hum and math.floor(hum.JumpPower) or "-",
+                    hum and math.floor(hum.JumpHeight) or "-"),
+                ("目标: 速度 %d | 跳跃力 %d | 跳跃高度 %d | TPWalk %s"):format(
+                    lock.speed, lock.jump, lock.height, lock.tpOn and "开" or "关"),
+            }, "\n"))
+        end)
+        task.wait(0.4)
+    end
+end)
+
+-- ===== 速度 / 跳跃：每帧无条件写（IY 的循环写法，不会被游戏重置）=====
+RunSv.RenderStepped:Connect(function()
+    if not (lock.speedOn or lock.jumpOn or lock.heightOn) then return end
+    local ch = LocalPlayer.Character
+    local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+    if not hum then return end
+
+    if lock.speedOn then
+        if lock.speedVal == nil then lock.speedVal = hum.WalkSpeed end
+        hum.WalkSpeed = lock.speed          -- 每帧都写，不管当前是多少
+    end
+    if lock.heightOn then
+        if lock.heightVal == nil then
+            lock.heightVal = { useJumpPower = hum.UseJumpPower, height = hum.JumpHeight }
+        end
+        hum.UseJumpPower = false
+        hum.JumpHeight = lock.height
+    elseif lock.jumpOn then
+        if lock.jumpVal == nil then lock.jumpVal = hum.JumpPower end
+        hum.UseJumpPower = true
+        hum.JumpPower = lock.jump
+    end
+end)
+
+-- ===== TP Walk（瞬移行走，可自定义速度/步长）=====
+RunSv.Heartbeat:Connect(function(dt)
+    if not lock.tpOn then return end
+    local ch = LocalPlayer.Character
+    local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+    local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+    if not (hum and hrp) then return end
+
+    local dir = hum.MoveDirection
+    if dir.Magnitude < 0.05 then
+        if not lock.tpCam then return end
+        local cam = workspace.CurrentCamera
+        if not cam then return end
+        local look = cam.CFrame.LookVector
+        local flat = Vector3.new(look.X, 0, look.Z)
+        if flat.Magnitude < 0.1 then return end
+        dir = flat.Unit
+    end
+
+    local step = math.min((lock.tpSpeed or 60) * dt, lock.tpMax or 4)
+    pcall(function()
+        hrp.CFrame = hrp.CFrame + dir * step
+    end)
+end)
 
 force:Paragraph({ Title = "滑动后立即生效；游戏想改回原值会被 0.1 秒内覆盖回去" })
 
-force:Slider({
-    Title = "走路速度",
-    Value = { Min = 16, Max = 300, Default = 16 },
-    Callback = function(v)
-        lock.speed = v
-        applyLock()
+force:Toggle({
+    Title = "速度（循环保持）",
+    Value = false,
+    Callback = function(state)
+        lock.speedOn = state
+        if state then
+            lock.speedVal = nil
+            applyLock()
+        else
+            pcall(function()
+                local ch = LocalPlayer.Character
+                local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+                if hum and lock.speedVal then hum.WalkSpeed = lock.speedVal end
+            end)
+            lock.speedVal = nil
+        end
     end,
 })
 
-force:Slider({
-    Title = "跳跃力",
-    Value = { Min = 16, Max = 500, Default = 50 },
+force:Input({
+    Title = "速度（自定义，无上限）",
+    Placeholder = "默认 16，可填 500 / 2000…",
+    Value = "",
     Callback = function(v)
-        lock.jump = v
-        applyLock()
-    end,
-})
-
-force:Slider({
-    Title = "视野 FOV",
-    Value = { Min = 30, Max = 120, Default = 70 },
-    Callback = function(v)
-        lock.fov = v
-        applyLock()
+        local n = tonumber(v)
+        if n and n > 0 then
+            lock.speed = n
+            if lock.speedOn then applyLock() end
+        end
     end,
 })
 
 force:Toggle({
-    Title = "持续锁定（关掉就只生效一次）",
-    Value = true,
+    Title = "跳跃（循环保持）",
+    Value = false,
     Callback = function(state)
-        lock.on = state
-        if state then applyLock() end
+        lock.jumpOn = state
+        if state then
+            lock.jumpVal = nil
+            applyLock()
+        else
+            pcall(function()
+                local ch = LocalPlayer.Character
+                local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+                if hum and lock.jumpVal then hum.JumpPower = lock.jumpVal end
+            end)
+            lock.jumpVal = nil
+        end
     end,
+})
+
+force:Input({
+    Title = "跳跃（自定义，无上限）",
+    Placeholder = "默认 50，可填 300 / 1000…",
+    Value = "",
+    Callback = function(v)
+        local n = tonumber(v)
+        if n and n > 0 then
+            lock.jump = n
+            if lock.jumpOn then applyLock() end
+        end
+    end,
+})
+
+force:Toggle({
+    Title = "跳跃高度模式（JumpHeight，某些游戏只认这个）",
+    Value = false,
+    Callback = function(state)
+        lock.heightOn = state
+        if state then
+            lock.heightVal = nil
+            applyLock()
+        else
+            pcall(function()
+                local ch = LocalPlayer.Character
+                local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+                if hum and lock.heightVal then
+                    hum.UseJumpPower = lock.heightVal.useJumpPower
+                    hum.JumpHeight = lock.heightVal.height
+                end
+            end)
+            lock.heightVal = nil
+        end
+    end,
+})
+
+force:Input({
+    Title = "跳跃高度（自定义，无上限，JumpHeight 模式用）",
+    Placeholder = "50",
+    Value = "",
+    Callback = function(v)
+        local n = tonumber(v)
+        if n and n > 0 then lock.height = n end
+        if lock.heightOn then applyLock() end
+    end,
+})
+
+force:Input({
+    Title = "视野 FOV（自定义，无上限）",
+    Placeholder = "默认 70，可填 120 / 200…",
+    Value = "",
+    Callback = function(v)
+        local n = tonumber(v)
+        if n and n > 0 then
+            lock.fov = n
+            if lock.on then applyLock() end
+        end
+    end,
+})
+
+force:Toggle({
+    Title = "持续锁定 FOV（速度/跳跃用上面两个开关）",
+    Value = false,
+    Callback = function(state) lock.on = state end,
+})
+
+force:Toggle({
+    Title = "TP Walk（瞬移行走）",
+    Value = false,
+    Callback = function(state) lock.tpOn = state end,
+})
+
+force:Input({
+    Title = "TP Walk 速度（studs/s，默认 60，越大越快）",
+    Placeholder = "60",
+    Value = "",
+    Callback = function(v)
+        local n = tonumber(v)
+        if n and n > 0 then lock.tpSpeed = n end
+    end,
+})
+
+force:Input({
+    Title = "单帧最大步长（默认 4，太大容易穿图/掉落）",
+    Placeholder = "4",
+    Value = "",
+    Callback = function(v)
+        local n = tonumber(v)
+        if n and n > 0 then lock.tpMax = n end
+    end,
+})
+
+force:Toggle({
+    Title = "没有移动输入时朝相机方向走",
+    Value = false,
+    Callback = function(state) lock.tpCam = state end,
 })
 
 force:Button({ Title = "恢复默认（16 / 50 / 70）", Callback = function()
