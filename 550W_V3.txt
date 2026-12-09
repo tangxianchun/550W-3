@@ -197,6 +197,20 @@ local Veh = {
     mode = "hold",     -- hold = 长按加速；tap = 点击切换
 }
 
+pcall(function()
+    local C = _G.XY_CFG
+    if not C then return end
+    local function R(id, l, g, st) C.reg_item(id, l, g, st) end
+    R("veh.maxSpeed", "车辆目标速度", function() return Veh.maxSpeed end, function(v) Veh.maxSpeed = v end)
+    R("veh.accel", "车辆加速度", function() return Veh.accel end, function(v) Veh.accel = v end)
+    R("veh.grip", "车辆抓地力", function() return Veh.grip end, function(v) Veh.grip = v end)
+    R("veh.blend", "车辆顺滑度", function() return Veh.blend end, function(v) Veh.blend = v end)
+    R("veh.maxSpin", "角速度上限", function() return Veh.maxSpin end, function(v) Veh.maxSpin = v end)
+    R("veh.native", "原生模式", function() return Veh.native end, function(v) Veh.native = v end)
+    R("veh.pin", "固定按钮", function() return Veh.pin end, function(v) Veh.pin = v end)
+    R("veh.mode", "点击/长按", function() return Veh.mode end, function(v) Veh.mode = v end)
+end)
+
 function Veh.startAccel()
     if Veh.on then return end
     Veh.on = true
@@ -898,6 +912,64 @@ do
     end
 end
 
+-- =========================================================
+-- 配置保存 / 读取（各功能把自己注册进来）
+-- =========================================================
+local CFG = { reg = {}, pending = {} }
+_G.XY_CFG = CFG
+
+function CFG.reg_item(id, label, get, set)
+    CFG.reg[#CFG.reg + 1] = { id = id, label = label, get = get, set = set }
+    if CFG.pending[id] ~= nil then
+        pcall(set, CFG.pending[id])
+        CFG.pending[id] = nil
+    end
+end
+
+function CFG.dump()
+    local lines = { "-- 550W 配置（V4.2.0）" }
+    for _, it in ipairs(CFG.reg) do
+        local ok, v = pcall(it.get)
+        if ok and v ~= nil then
+            if type(v) == "number" then
+                lines[#lines + 1] = ("%s=%s"):format(it.id, tostring(v))
+            elseif type(v) == "boolean" then
+                lines[#lines + 1] = ("%s=%s"):format(it.id, tostring(v))
+            else
+                lines[#lines + 1] = ("%s=%q"):format(it.id, tostring(v))
+            end
+        end
+    end
+    return table.concat(lines, "\n")
+end
+
+function CFG.load(text)
+    local n = 0
+    for k, v in tostring(text):gmatch("([%w_%.]+)%s*=%s*([^\n]+)") do
+        local val = v
+        if val == "true" then val = true
+        elseif val == "false" then val = false
+        else
+            local num = tonumber(val)
+            if num then val = num
+            else val = val:gsub('^"(.*)"$', '%1') end
+        end
+        CFG.pending[k] = val
+        n = n + 1
+    end
+    for _, it in ipairs(CFG.reg) do
+        if CFG.pending[it.id] ~= nil then
+            pcall(it.set, CFG.pending[it.id])
+            CFG.pending[it.id] = nil
+        end
+    end
+    return n
+end
+
+function CFG.count()
+    return #CFG.reg
+end
+
 LazyTab("信息", '103428026269268', function(Tab)
 
 local bin = Tab:Section({ Title = "版本:『Public beta version』", Opened = true })
@@ -1175,6 +1247,77 @@ local bin = Tab:Section({ Title = "UI设置" })
         if not ok then notify("切换主题失败: " .. tostring(err)) end
     end })
     
+end)
+
+-- =========================================================
+-- 配置（保存 / 读取）
+-- =========================================================
+LazyTab("配置", '78571219655431', function(Tab)
+    local cSec = Tab:Section({ Title = "『配置保存』" })
+    local cStat = cSec:Paragraph({ Title = "点「保存配置」会生成文本并写入文件" })
+
+    local CFG_TXT = ""
+
+    cSec:Button({ Title = "保存配置（生成文本 + 写文件）", Callback = function()
+        local ok, txt = pcall(function() return _G.XY_CFG.dump() end)
+        if not ok or not txt then
+            pcall(function() cStat:SetTitle("保存失败：配置模块未就绪") end)
+            return
+        end
+        CFG_TXT = txt
+        local wrote = false
+        pcall(function()
+            if writefile then
+                writefile("550W_config.txt", txt)
+                wrote = true
+            end
+        end)
+        pcall(function()
+            if setclipboard then setclipboard(txt) end
+        end)
+        pcall(function()
+            cStat:SetTitle(("已保存 %d 项 | %s | 已复制到剪贴板"):format(
+                _G.XY_CFG.count(), wrote and "已写入 550W_config.txt" or "未写文件"))
+        end)
+    end })
+
+    cSec:Button({ Title = "读取配置文件（550W_config.txt）", Callback = function()
+        local ok, txt = pcall(function()
+            if readfile and isfile and isfile("550W_config.txt") then
+                return readfile("550W_config.txt")
+            end
+            return nil
+        end)
+        if not ok or not txt or txt == "" then
+            pcall(function() cStat:SetTitle("没有找到 550W_config.txt") end)
+            return
+        end
+        local n = 0
+        pcall(function() n = _G.XY_CFG.load(txt) end)
+        pcall(function() cStat:SetTitle(("已从文件读取并应用 %d 项"):format(n)) end)
+    end })
+
+    cSec:Input({ Title = "粘贴配置文本（粘好后按回车应用）", Placeholder = "把保存的文本整段粘进来", Value = "", Callback = function(v)
+        if not v or v == "" then return end
+        local n = 0
+        pcall(function() n = _G.XY_CFG.load(v) end)
+        pcall(function() cStat:SetTitle(("已应用 %d 项配置"):format(n)) end)
+    end })
+
+    cSec:Button({ Title = "复制当前配置到剪贴板", Callback = function()
+        local ok, txt = pcall(function() return _G.XY_CFG.dump() end)
+        if ok and txt then
+            CFG_TXT = txt
+            pcall(function() if setclipboard then setclipboard(txt) end end)
+            pcall(function() cStat:SetTitle(("已复制 %d 项到剪贴板"):format(_G.XY_CFG.count())) end)
+        end
+    end })
+
+    cSec:Button({ Title = "查看当前注册项数量", Callback = function()
+        pcall(function() cStat:SetTitle(("当前已注册 %d 项配置（打开过的页面才会注册）"):format(_G.XY_CFG.count())) end)
+    end })
+
+    cSec:Paragraph({ Title = "说明：配置按「打开过的功能页」注册；先打开要保存的页面，再回来点保存。" })
 end)
 
 LazyTab("自瞄", '87839091594999', function(Tab)
@@ -1651,6 +1794,25 @@ local AM = {
     skipDown = true,    -- 忽略倒地/瘫痪的目标
     onlyEnemy = true,   -- 只打敌人（排除队友）
     attackMode = 1,     -- 1 准星优先 · 2 最近敌人优先
+
+pcall(function()
+    local C = _G.XY_CFG
+    if not C then return end
+    local function R(id, l, g, st) C.reg_item(id, l, g, st) end
+    R("aim.on", "自瞄", function() return AM.on end, function(v) AM.on = v end)
+    R("aim.fire", "自动开火", function() return AM.fire end, function(v) AM.fire = v end)
+    R("aim.smooth", "平滑度", function() return AM.smooth end, function(v) AM.smooth = v end)
+    R("aim.fov", "FOV", function() return AM.fov end, function(v) AM.fov = v end)
+    R("aim.range", "锁定距离", function() return AM.range end, function(v) AM.range = v end)
+    R("aim.lead", "提前量", function() return AM.lead end, function(v) AM.lead = v end)
+    R("aim.fireRate", "开火间隔", function() return AM.fireRate end, function(v) AM.fireRate = v end)
+    R("aim.targetMode", "目标类型", function() return AM.targetMode end, function(v) AM.targetMode = v end)
+    R("aim.part", "瞄准部位", function() return AM.part end, function(v) AM.part = v end)
+    R("aim.aimMode", "瞄准方式", function() return AM.aimMode end, function(v) AM.aimMode = v end)
+    R("aim.attackMode", "攻击方式", function() return AM.attackMode end, function(v) AM.attackMode = v end)
+    R("aim.skipDown", "忽略倒地", function() return AM.skipDown end, function(v) AM.skipDown = v end)
+    R("aim.onlyEnemy", "只打敌人", function() return AM.onlyEnemy end, function(v) AM.onlyEnemy = v end)
+end)
 }
 local AM_TARGETS = { "怪物/NPC", "玩家", "全部" }
 local AM_PARTS = { "头", "身体" }
@@ -2169,6 +2331,19 @@ local HB = {
     count = 0,
 }
 
+pcall(function()
+    local C = _G.XY_CFG
+    if not C then return end
+    local function R(id, l, g, st) C.reg_item(id, l, g, st) end
+    R("hb.on", "放大Hitbox", function() return HB.on end, function(v) HB.on = v end)
+    R("hb.scale", "倍率", function() return HB.scale end, function(v) HB.scale = v end)
+    R("hb.method", "放大方式", function() return HB.method end, function(v) HB.method = v end)
+    R("hb.players", "包含玩家", function() return HB.players end, function(v) HB.players = v end)
+    R("hb.npcs", "包含NPC", function() return HB.npcs end, function(v) HB.npcs = v end)
+    R("hb.monsters", "包含怪物", function() return HB.monsters end, function(v) HB.monsters = v end)
+    R("hb.zombies", "包含僵尸", function() return HB.zombies end, function(v) HB.zombies = v end)
+end)
+
 local HEAD_PARTS = { Head = true }
 local TORSO_PARTS = { Torso = true, UpperTorso = true, LowerTorso = true, HumanoidRootPart = true }
 local LIMB_PARTS = {
@@ -2473,6 +2648,18 @@ local ESP = {
     npcRange = 500,
     folder = nil,
     map = {},       -- model -> { hl, bb }
+
+pcall(function()
+    local C = _G.XY_CFG
+    if not C then return end
+    local function R(id, l, g, st) C.reg_item(id, l, g, st) end
+    R("esp.playerHL", "人物高亮", function() return ESP.playerHL end, function(v) ESP.playerHL = v end)
+    R("esp.playerName", "人物名字", function() return ESP.playerName end, function(v) ESP.playerName = v end)
+    R("esp.npcHL", "NPC高亮", function() return ESP.npcHL end, function(v) ESP.npcHL = v end)
+    R("esp.npcName", "NPC名字", function() return ESP.npcName end, function(v) ESP.npcName = v end)
+    R("esp.playerRange", "人物距离", function() return ESP.playerRange end, function(v) ESP.playerRange = v end)
+    R("esp.npcRange", "NPC距离", function() return ESP.npcRange end, function(v) ESP.npcRange = v end)
+end)
 }
 local CSvcEsp = game:GetService("CollectionService")
 local ESP_HINTS = { "zombie", "walker", "undead", "infected", "enemy", "monster",
@@ -2882,6 +3069,24 @@ local lock = { speed = 16, jump = 50, fov = 70,
                 heightOn = false,   -- 用 JumpHeight 模式
                 height = 50,
                 heightVal = nil }
+
+-- 注册到配置系统
+pcall(function()
+    local C = _G.XY_CFG
+    if not C then return end
+    local function R(id, label, get, set) C.reg_item(id, label, get, set) end
+    R("base.speed", "速度", function() return lock.speed end, function(v) lock.speed = v end)
+    R("base.jump", "跳跃", function() return lock.jump end, function(v) lock.jump = v end)
+    R("base.height", "跳跃高度", function() return lock.height end, function(v) lock.height = v end)
+    R("base.fov", "FOV", function() return lock.fov end, function(v) lock.fov = v end)
+    R("base.speedOn", "速度循环", function() return lock.speedOn end, function(v) lock.speedOn = v end)
+    R("base.jumpOn", "跳跃循环", function() return lock.jumpOn end, function(v) lock.jumpOn = v end)
+    R("base.heightOn", "高度模式", function() return lock.heightOn end, function(v) lock.heightOn = v end)
+    R("base.tpOn", "TPWalk", function() return lock.tpOn end, function(v) lock.tpOn = v end)
+    R("base.tpSpeed", "TPWalk速度", function() return lock.tpSpeed end, function(v) lock.tpSpeed = v end)
+    R("base.tpMax", "TPWalk步长", function() return lock.tpMax end, function(v) lock.tpMax = v end)
+end)
+
 
 local function applyLock()
     local ch = LocalPlayer.Character
