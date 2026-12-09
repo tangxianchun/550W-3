@@ -934,7 +934,7 @@ function CFG.dump()
             if type(v) == "number" then
                 lines[#lines + 1] = ("%s=%s"):format(it.id, tostring(v))
             elseif type(v) == "boolean" then
-                lines[#lines + 1] = ("%s=%s"):format(it.id, tostring(v))
+                lines[#lines + 1] = ("%s=%s"):format(it.id, v and "true" or "false")
             else
                 lines[#lines + 1] = ("%s=%q"):format(it.id, tostring(v))
             end
@@ -944,23 +944,39 @@ function CFG.dump()
 end
 
 function CFG.load(text)
+    -- 规范化：去 BOM、统一换行、去 CR（Windows 编辑过的文件会带 \r）
+    local raw = tostring(text)
+    raw = raw:gsub("^\239\187\191", "")
+    raw = raw:gsub("\r\n", "\n"):gsub("\r", "\n")
+
     local n = 0
-    for k, v in tostring(text):gmatch("([%w_%.]+)%s*=%s*([^\n]+)") do
-        local val = v
-        if val == "true" then val = true
-        elseif val == "false" then val = false
-        else
-            local num = tonumber(val)
-            if num then val = num
-            else val = val:gsub('^"(.*)"$', '%1') end
+    for line in raw:gmatch("[^\n]+") do
+        local k, v = line:match("^%s*([%w_%.%-]+)%s*=%s*(.-)%s*$")
+        if k and v and v ~= "" and not k:match("^%-%-") then
+            local val
+            if v == "true" then val = true
+            elseif v == "false" then val = false
+            elseif v == "nil" then val = nil
+            else
+                local num = tonumber(v)
+                if num ~= nil then
+                    val = num
+                else
+                    val = v:gsub('^"(.*)"$', '%1')
+                end
+            end
+            if val ~= nil then
+                CFG.pending[k] = val
+                n = n + 1
+            end
         end
-        CFG.pending[k] = val
-        n = n + 1
     end
+
+    -- 已注册的直接应用；未注册的挂在 pending，等页面构建时自动补
     for _, it in ipairs(CFG.reg) do
         if CFG.pending[it.id] ~= nil then
-            pcall(it.set, CFG.pending[it.id])
-            CFG.pending[it.id] = nil
+            local ok, err = pcall(it.set, CFG.pending[it.id])
+            if ok then CFG.pending[it.id] = nil end
         end
     end
     return n
@@ -1252,7 +1268,7 @@ end)
 -- =========================================================
 -- 配置（保存 / 读取）
 -- =========================================================
-LazyTab("配置", '78571219655431', function(Tab)
+LazyTab("配置", '131486348689723', function(Tab)   -- diskette（保存）图标
     local cSec = Tab:Section({ Title = "『配置保存』" })
     local cStat = cSec:Paragraph({ Title = "点「保存配置」会生成文本并写入文件" })
 
@@ -1294,14 +1310,22 @@ LazyTab("配置", '78571219655431', function(Tab)
         end
         local n = 0
         pcall(function() n = _G.XY_CFG.load(txt) end)
-        pcall(function() cStat:SetTitle(("已从文件读取并应用 %d 项"):format(n)) end)
+        pcall(function()
+            cStat:SetTitle(n > 0
+                and ("已从文件读取并应用 %d 项"):format(n)
+                or "文件读到了，但没解析出任何项（检查每行是否为 键=值）")
+        end)
     end })
 
     cSec:Input({ Title = "粘贴配置文本（粘好后按回车应用）", Placeholder = "把保存的文本整段粘进来", Value = "", Callback = function(v)
         if not v or v == "" then return end
         local n = 0
         pcall(function() n = _G.XY_CFG.load(v) end)
-        pcall(function() cStat:SetTitle(("已应用 %d 项配置"):format(n)) end)
+        pcall(function()
+            cStat:SetTitle(n > 0
+                and ("已应用 %d 项配置"):format(n)
+                or "没解析出任何项（格式：每行 键=值，开关写 true/false）")
+        end)
     end })
 
     cSec:Button({ Title = "复制当前配置到剪贴板", Callback = function()
@@ -2319,8 +2343,8 @@ local HB = {
     monsters = true,
     zombies = true,   -- 单独一类：僵尸
     selHead = true,
-    selTorso = true,
-    selLimbs = true,
+    selTorso = false,
+    selLimbs = false,
     custom = {},      -- 自定义部位名（小写）
     method = 1,       -- 1 改部件尺寸 · 2 模型整体缩放 · 3 叠加碰撞块
     blockName = "HumanoidRootPart",  -- 方式 3 用的隐形块名字
@@ -2602,12 +2626,12 @@ hbSec:Toggle({ Title = "部位：头部", Value = true, Callback = function(st)
     if HB.on then pcall(hbApply) end
 end })
 
-hbSec:Toggle({ Title = "部位：躯干", Value = true, Callback = function(st)
+hbSec:Toggle({ Title = "部位：躯干", Value = false, Callback = function(st)
     HB.selTorso = st
     if HB.on then pcall(hbApply) end
 end })
 
-hbSec:Toggle({ Title = "部位：四肢", Value = true, Callback = function(st)
+hbSec:Toggle({ Title = "部位：四肢", Value = false, Callback = function(st)
     HB.selLimbs = st
     if HB.on then pcall(hbApply) end
 end })
