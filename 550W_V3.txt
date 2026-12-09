@@ -1634,6 +1634,7 @@ local amSec = Tab:Section({ Title = "『自瞄（可自定义）』" })
 
 -- 实时面板（放在分组第一项，跟车辆加速那样的文字面板）
 local amStat = amSec:Paragraph({ Title = "自瞄：未开启" })
+local amAttackStat = amSec:Paragraph({ Title = "攻击方式：准星优先 | 目标: 无" })
 
 local AM = {
     on = false,
@@ -1649,6 +1650,7 @@ local AM = {
     lead = 0.08,        -- 提前量（秒）
     skipDown = true,    -- 忽略倒地/瘫痪的目标
     onlyEnemy = true,   -- 只打敌人（排除队友）
+    attackMode = 1,     -- 1 准星优先 · 2 最近敌人优先
 }
 local AM_TARGETS = { "怪物/NPC", "玩家", "全部" }
 local AM_PARTS = { "头", "身体" }
@@ -1776,8 +1778,8 @@ local function amPick()
         -- 视野角度限制
         local ang = math.deg(math.acos(math.clamp(camDir:Dot(delta.Unit), -1, 1)))
         if ang > AM.fov then return end
-        -- 评分：越小越好（角度权重更高，避免舍近求远）
-        local score = ang + dist * 0.05
+        -- 评分：方式1 准星优先（角度权重高）· 方式2 最近敌人优先（纯距离）
+        local score = (AM.attackMode == 2) and dist or (ang + dist * 0.05)
         if score < bestScore then best, bestScore, bestDist = model, score, dist end
     end
 
@@ -2019,6 +2021,13 @@ amSec:Toggle({
     end,
 })
 
+amSec:Button({ Title = "攻击方式：准星优先（点我切换 准星优先/最近敌人）", Callback = function(b)
+    AM.attackMode = AM.attackMode % 2 + 1
+    pcall(function()
+        b:SetTitle(("攻击方式：%s（点我切换）"):format(AM.attackMode == 1 and "准星优先" or "最近敌人"))
+    end)
+end })
+
 amSec:Toggle({
     Title = "自动开火",
     Value = false,
@@ -2112,6 +2121,11 @@ task.spawn(function()
             else
                 amStatus = ("视线内没有目标（%s，FOV %d°）"):format(AM_TARGETS[AM.targetMode], math.floor(AM.fov))
             end
+            pcall(function()
+                amAttackStat:SetTitle(("攻击方式：%s | 目标: %s"):format(
+                    AM.attackMode == 1 and "准星优先" or "最近敌人",
+                    (AM.on and amCur and amCur.Name) or "无"))
+            end)
             pcall(function()
                 amStat:SetTitle(table.concat({
                     ("状态: %s | 开火 %s | 预测 %s"):format(AM.on and "自瞄中" or "停止", AM.fire and "开" or "关", AM.predict and "开" or "关"),
