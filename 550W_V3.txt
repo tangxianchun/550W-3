@@ -2460,6 +2460,276 @@ task.spawn(function()
     end
 end)
 
+-- ================= 显示（人物 / NPC） =================
+local espSec = Tab:Section({ Title = "『显示（人物 / NPC）』" })
+local espStat = espSec:Paragraph({ Title = "显示：人物 关 | NPC 关" })
+
+local ESP = {
+    playerHL = false,
+    playerName = false,
+    npcHL = false,
+    npcName = false,
+    playerRange = 2000,
+    npcRange = 500,
+    folder = nil,
+    map = {},       -- model -> { hl, bb }
+}
+local CSvcEsp = game:GetService("CollectionService")
+local ESP_HINTS = { "zombie", "walker", "undead", "infected", "enemy", "monster",
+                    "mob", "npc", "creature", "zomb", "丧尸", "僵尸", "怪" }
+local ESP_TAGS = { "Zombie", "Zombies", "Enemy", "Enemies", "Monster", "Monsters", "NPC", "Infected" }
+
+local function espHost()
+    local ok, g = pcall(function() return gethui and gethui() end)
+    if ok and g then return g end
+    return LocalPlayer:WaitForChild("PlayerGui")
+end
+
+local function espEnsureFolder()
+    if ESP.folder and ESP.folder.Parent then return ESP.folder end
+    local f = Instance.new("Folder")
+    f.Name = "XY_ESP"
+    f.Parent = espHost()
+    ESP.folder = f
+    return f
+end
+
+local function espIsPlayerModel(m)
+    if Players:GetPlayerFromCharacter(m) then return true end
+    for _, pl in ipairs(Players:GetPlayers()) do
+        if pl.Character == m then return true end
+    end
+    return false
+end
+
+local function espLooksNpc(m)
+    local n = m.Name:lower()
+    for _, h in ipairs(ESP_HINTS) do
+        if n:find(h, 1, true) then return true end
+    end
+    for _, t in ipairs(ESP_TAGS) do
+        local ok, has = pcall(function() return CSvcEsp:HasTag(m, t) end)
+        if ok and has then return true end
+    end
+    return false
+end
+
+local function espIsNpc(m)
+    if not (m and m:IsA("Model")) then return false end
+    if espIsPlayerModel(m) then return false end
+    local hum = m:FindFirstChildOfClass("Humanoid")
+    if hum then return hum.Health > 0 end
+    for _, k in ipairs({ "Health", "HP", "health" }) do
+        local ok, v = pcall(function() return m:GetAttribute(k) end)
+        if ok and type(v) == "number" and v > 0 then return true end
+    end
+    return espLooksNpc(m)
+end
+
+local function espCollectNpc()
+    local out = {}
+    local function walk(c, d)
+        if d > 3 then return end
+        for _, v in ipairs(c:GetChildren()) do
+            if v:IsA("Model") then
+                out[#out + 1] = v
+                walk(v, d + 1)
+            elseif v:IsA("Folder") then
+                walk(v, d + 1)
+            end
+        end
+    end
+    walk(workspace, 0)
+    return out
+end
+
+local function espMakeHL(m, isPlayer)
+    local hl = Instance.new("Highlight")
+    hl.Adornee = m
+    hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    if isPlayer then
+        hl.FillColor = Color3.fromRGB(80, 200, 255)
+    else
+        hl.FillColor = Color3.fromRGB(255, 90, 90)
+    end
+    hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+    hl.FillTransparency = 0.55
+    hl.OutlineTransparency = 0.2
+    hl.Parent = espEnsureFolder()
+    return hl
+end
+
+local function espMakeName(m, adornee, text, color)
+    local bb = Instance.new("BillboardGui")
+    bb.Size = UDim2.new(0, 140, 0, 28)
+    bb.StudsOffset = Vector3.new(0, 2.6, 0)
+    bb.AlwaysOnTop = true
+    bb.Adornee = adornee
+    bb.Parent = espEnsureFolder()
+    local t = Instance.new("TextLabel")
+    t.Size = UDim2.new(1, 0, 1, 0)
+    t.BackgroundTransparency = 1
+    t.Font = Enum.Font.GothamBold
+    t.TextSize = 12
+    t.TextStrokeTransparency = 0.4
+    t.TextColor3 = color or Color3.fromRGB(255, 235, 120)
+    t.Text = text
+    t.Parent = bb
+    return bb
+end
+
+local function espTick()
+    if not (ESP.playerHL or ESP.playerName or ESP.npcHL or ESP.npcName) then return end
+    local ch = LocalPlayer.Character
+    local root = ch and ch:FindFirstChild("HumanoidRootPart")
+    local seen = {}
+    local nPlayer, nNpc = 0, 0
+
+    local function handle(m, isPlayer, range)
+        local part = m:FindFirstChild("Head") or m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart
+        if not part then return end
+        if root then
+            local d = (part.Position - root.Position).Magnitude
+            if d > range then return end
+        end
+        seen[m] = true
+        local rec = ESP.map[m]
+        if not rec then rec = {} ESP.map[m] = rec end
+
+        local wantHL = isPlayer and ESP.playerHL or (not isPlayer and ESP.npcHL)
+        local wantName = isPlayer and ESP.playerName or (not isPlayer and ESP.npcName)
+
+        if wantHL then
+            if not rec.hl or not rec.hl.Parent then rec.hl = espMakeHL(m, isPlayer)
+            else rec.hl.Adornee = m end
+        elseif rec.hl then
+            pcall(function() rec.hl:Destroy() end)
+            rec.hl = nil
+        end
+
+        if wantName then
+            local text
+            if isPlayer then
+                local pl = Players:GetPlayerFromCharacter(m)
+                local dn = pl and pl.DisplayName or m.Name
+                local nm = pl and pl.Name or m.Name
+                text = dn .. " (" .. nm .. ")"
+            else
+                text = m.Name
+            end
+            if not rec.bb or not rec.bb.Parent then
+                rec.bb = espMakeName(m, part, text, isPlayer and Color3.fromRGB(150, 220, 255) or Color3.fromRGB(255, 235, 120))
+            else
+                rec.bb.Adornee = part
+                local t = rec.bb:FindFirstChildOfClass("TextLabel")
+                if t then t.Text = text end
+            end
+        elseif rec.bb then
+            pcall(function() rec.bb:Destroy() end)
+            rec.bb = nil
+        end
+    end
+
+    -- 玩家
+    if ESP.playerHL or ESP.playerName then
+        for _, pl in ipairs(Players:GetPlayers()) do
+            if pl ~= LocalPlayer and pl.Character then
+                handle(pl.Character, true, ESP.playerRange)
+                nPlayer = nPlayer + 1
+            end
+        end
+    end
+    -- NPC / 怪物
+    if ESP.npcHL or ESP.npcName then
+        for _, m in ipairs(espCollectNpc()) do
+            if espIsNpc(m) then
+                handle(m, false, ESP.npcRange)
+                nNpc = nNpc + 1
+            end
+        end
+    end
+
+    for m, rec in pairs(ESP.map) do
+        if not seen[m] or not m.Parent then
+            if rec.hl then pcall(function() rec.hl:Destroy() end) end
+            if rec.bb then pcall(function() rec.bb:Destroy() end) end
+            ESP.map[m] = nil
+        end
+    end
+
+    pcall(function()
+        espStat:SetTitle(("显示：玩家高亮 %s | 玩家名 %s | NPC 高亮 %s | NPC 名 %s\n统计：玩家 %d / NPC %d"):format(
+            ESP.playerHL and "开" or "关", ESP.playerName and "开" or "关",
+            ESP.npcHL and "开" or "关", ESP.npcName and "开" or "关", nPlayer, nNpc))
+    end)
+end
+
+espSec:Toggle({ Title = "人物高亮（蓝框）", Value = false, Callback = function(st)
+    ESP.playerHL = st
+    pcall(espTick)
+end })
+
+espSec:Toggle({ Title = "人物名字（头顶昵称）", Value = false, Callback = function(st)
+    ESP.playerName = st
+    pcall(espTick)
+end })
+
+espSec:Input({ Title = "人物显示距离（默认 2000）", Placeholder = "2000", Value = "", Callback = function(v)
+    local n = tonumber(v)
+    if n and n > 0 then ESP.playerRange = n end
+    pcall(espTick)
+end })
+
+espSec:Toggle({ Title = "NPC 高亮（红框）", Value = false, Callback = function(st)
+    ESP.npcHL = st
+    pcall(espTick)
+end })
+
+espSec:Toggle({ Title = "NPC 名字（头顶名字 + 距离）", Value = false, Callback = function(st)
+    ESP.npcName = st
+    pcall(espTick)
+end })
+
+espSec:Input({ Title = "NPC 显示距离（默认 500）", Placeholder = "500", Value = "", Callback = function(v)
+    local n = tonumber(v)
+    if n and n > 0 then ESP.npcRange = n end
+    pcall(espTick)
+end })
+
+espSec:Button({ Title = "一键全关（清掉所有高亮/名字）", Callback = function()
+    ESP.playerHL, ESP.playerName, ESP.npcHL, ESP.npcName = false, false, false, false
+    for m, rec in pairs(ESP.map) do
+        if rec.hl then pcall(function() rec.hl:Destroy() end) end
+        if rec.bb then pcall(function() rec.bb:Destroy() end) end
+    end
+    ESP.map = {}
+    if ESP.folder then pcall(function() ESP.folder:Destroy() end) ESP.folder = nil end
+    pcall(function() espStat:SetTitle("显示：已全部关闭") end)
+end })
+
+espSec:Button({ Title = "诊断：输出附近 NPC 名字", Callback = function()
+    local list = espCollectNpc()
+    local n, shown = 0, {}
+    for _, m in ipairs(list) do
+        if espIsNpc(m) then
+            n = n + 1
+            if #shown < 15 then shown[#shown + 1] = m.Name end
+        end
+    end
+    print(("[显示诊断] 扫描 %d 个 Model，识别 NPC %d 个：%s"):format(#list, n, table.concat(shown, ", ")))
+    pcall(function()
+        espStat:SetTitle(("诊断：扫描 %d，NPC %d 个（控制台有名字）"):format(#list, n))
+    end)
+end })
+
+task.spawn(function()
+    while true do
+        if ESP.playerHL or ESP.playerName or ESP.npcHL or ESP.npcName then pcall(espTick) end
+        task.wait(0.6)
+    end
+end)
+
+
 
 
     
@@ -3217,146 +3487,6 @@ bin:Button("刷新列表", function()
 end)
 ]]
 
--- ===== 人物显示 / 名字：自己实现，不再 loadstring 远程脚本 =====
--- 原来的写法依赖 getgenv().enabled 那套配置 + 远程 Highlight-ESP.lua，
--- 远程脚本只在加载时读一次状态，关闭时压根不会生效；这里直接本地画。
-local esp = { hlFolder = nil, nameFolder = nil, conns = {}, nameConns = {} }
-
-local function getHost()
-    local ok, g = pcall(function() return gethui and gethui() end)
-    if ok and g then return g end
-    local ok2, c = pcall(function() return CoreGui end)
-    if ok2 and c then return c end
-    return LocalPlayer.PlayerGui
-end
-
-local function makeFolder(ref, name)
-    if ref and ref.Parent then return ref end
-    local f = Instance.new("Folder")
-    f.Name = name
-    pcall(function() f.Parent = getHost() end)
-    if not f.Parent then f.Parent = LocalPlayer.PlayerGui end
-    return f
-end
-
-local function disconnectAll(list)
-    for i = #list, 1, -1 do
-        pcall(function() list[i]:Disconnect() end)
-        list[i] = nil
-    end
-end
-
--- 高亮
-local function paintHighlight(plr)
-    if plr == LocalPlayer then return end
-    local ch = plr.Character
-    if not ch then return end
-    local folder = makeFolder(esp.hlFolder, "X3_ESP_HL")
-    esp.hlFolder = folder
-    local key = plr.Name .. "_HL"
-    local exist = folder:FindFirstChild(key)
-    if exist then
-        pcall(function() exist.Adornee = ch end)
-        return
-    end
-    local hl = Instance.new("Highlight")
-    hl.Name = key
-    hl.Adornee = ch
-    hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-    hl.FillColor = Color3.fromRGB(255, 60, 60)
-    hl.OutlineColor = Color3.fromRGB(255, 255, 255)
-    hl.FillTransparency = 0.5
-    hl.OutlineTransparency = 0.2
-    hl.Parent = folder
-end
-
--- 头顶名字
-local function paintName(plr)
-    if plr == LocalPlayer then return end
-    local ch = plr.Character
-    if not ch then return end
-    local head = ch:FindFirstChild("Head") or ch:FindFirstChild("HumanoidRootPart")
-    if not head then return end
-    local folder = makeFolder(esp.nameFolder, "X3_ESP_NAME")
-    esp.nameFolder = folder
-    local key = plr.Name .. "_TAG"
-    local exist = folder:FindFirstChild(key)
-    if exist then
-        pcall(function() exist.Adornee = head end)
-        return
-    end
-    local bb = Instance.new("BillboardGui")
-    bb.Name = key
-    bb.Adornee = head
-    bb.Size = UDim2.new(0, 120, 0, 28)
-    bb.StudsOffset = Vector3.new(0, 2.4, 0)
-    bb.AlwaysOnTop = true
-    bb.Parent = folder
-    local t = Instance.new("TextLabel")
-    t.Size = UDim2.new(1, 0, 1, 0)
-    t.BackgroundTransparency = 1
-    t.Font = Enum.Font.GothamBold
-    t.TextScaled = true
-    t.TextColor3 = Color3.fromRGB(255, 235, 120)
-    t.TextStrokeTransparency = 0.4
-    t.Text = plr.DisplayName .. " (" .. plr.Name .. ")"
-    t.Parent = bb
-end
-
-local function startEsp(kind)
-    local list = (kind == "hl") and esp.conns or esp.nameConns
-    local painter = (kind == "hl") and paintHighlight or paintName
-    disconnectAll(list)
-    for _, plr in ipairs(Players:GetPlayers()) do
-        pcall(painter, plr)
-    end
-    list[#list + 1] = Players.PlayerRemoving:Connect(function(plr)
-        for _, nm in ipairs({ plr.Name .. "_HL", plr.Name .. "_TAG" }) do
-            if esp.hlFolder then
-                local h = esp.hlFolder:FindFirstChild(nm)
-                if h then pcall(function() h:Destroy() end) end
-            end
-            if esp.nameFolder then
-                local n = esp.nameFolder:FindFirstChild(nm)
-                if n then pcall(function() n:Destroy() end) end
-            end
-        end
-    end)
-    list[#list + 1] = Players.PlayerAdded:Connect(function(plr)
-        pcall(painter, plr)
-        list[#list + 1] = plr.CharacterAdded:Connect(function()
-            task.wait(0.3)
-            pcall(painter, plr)
-        end)
-    end)
-    for _, plr in ipairs(Players:GetPlayers()) do
-        list[#list + 1] = plr.CharacterAdded:Connect(function()
-            task.wait(0.3)
-            pcall(painter, plr)
-        end)
-    end
-end
-
-local function stopEsp(kind)
-    disconnectAll(kind == "hl" and esp.conns or esp.nameConns)
-    if kind == "hl" then
-        if esp.hlFolder then pcall(function() esp.hlFolder:Destroy() end) end
-        esp.hlFolder = nil
-    else
-        if esp.nameFolder then pcall(function() esp.nameFolder:Destroy() end) end
-        esp.nameFolder = nil
-    end
-end
-
-bin:Toggle({ Title = "人物显示（高亮玩家）", Flag = "highlight_esp", Value = false, Callback = function(state)
-    stopEsp("hl")
-    if state then startEsp("hl") end
-end })
-
-bin:Toggle({ Title = "显示名称（头顶名字）", Flag = "name_esp", Value = false, Callback = function(state)
-    stopEsp("name")
-    if state then startEsp("name") end
-end })
 
 
 end)
