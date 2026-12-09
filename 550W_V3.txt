@@ -975,11 +975,51 @@ function CFG.load(text)
     -- 已注册的直接应用；未注册的挂在 pending，等页面构建时自动补
     for _, it in ipairs(CFG.reg) do
         if CFG.pending[it.id] ~= nil then
-            local ok, err = pcall(it.set, CFG.pending[it.id])
+            local ok = pcall(it.set, CFG.pending[it.id])
             if ok then CFG.pending[it.id] = nil end
         end
     end
+
+    -- 把值刷回界面（开关会跟着拨动，回调也会执行）
+    pcall(function() CFG.syncUI() end)
     return n
+end
+
+function CFG.syncUI()
+    local win = MainWindow
+    if not win or not win.AllElements then return 0, 0 end
+
+    local want = {}
+    for _, it in ipairs(CFG.reg) do
+        local ok, v = pcall(it.get)
+        if ok and v ~= nil then want[it.label] = v end
+    end
+
+    local function bestMatch(title)
+        if want[title] ~= nil then return want[title] end
+        local bestLen, bestVal = 0, nil
+        for label, v in pairs(want) do
+            if title:find(label, 1, true) and #label > bestLen then
+                bestLen, bestVal = #label, v
+            end
+        end
+        return bestVal
+    end
+
+    local n, miss = 0, 0
+    for _, el in pairs(win.AllElements) do
+        local title = el and el.Title
+        if type(title) == "string" and title ~= "" then
+            local val = bestMatch(title)
+            if val ~= nil then
+                if type(el.Set) == "function" then
+                    local ok = pcall(function() el:Set(val) end)
+                    if ok then n = n + 1 else miss = miss + 1 end
+                end
+            end
+        end
+    end
+    return n, miss
 end
 
 function CFG.count()
@@ -1310,9 +1350,12 @@ LazyTab("配置", '131486348689723', function(Tab)   -- diskette（保存）图�
         end
         local n = 0
         pcall(function() n = _G.XY_CFG.load(txt) end)
+        local u, miss = 0, 0
+        pcall(function() u, miss = _G.XY_CFG.syncUI() end)
         pcall(function()
             cStat:SetTitle(n > 0
-                and ("已从文件读取并应用 %d 项"):format(n)
+                and ("已应用 %d 项 | 界面同步 %d 个控件%s"):format(
+                    n, u, miss > 0 and ("（%d 个设置失败）"):format(miss) or "")
                 or "文件读到了，但没解析出任何项（检查每行是否为 键=值）")
         end)
     end })
@@ -3532,9 +3575,10 @@ end })
 -- =====================================================
 local ixSec = Tab:Section({ Title = "『即时互动』" })
 
--- ===== 即时互动：自动触发身边的 ProximityPrompt / ClickDetector =====
-local ixOn, ixInterval, ixRange = false, 0.5, 12
-local ixSaved = {}          -- 记原 HoldDuration，关掉时还原
+-- ===== 即时互动：自动触发 ProximityPrompt / ClickDetector =====
+local ixOn, ixInterval, ixRange = false, 0.5, 30
+local ixSaved = {}       -- prompt -> {hold, dist, los}
+local ixCool = {}        -- prompt -> 上次触发时间
 local ixStat = ixSec:Paragraph({ Title = "即时互动：未开启" })
 
 local function ixRoot()
@@ -3542,55 +3586,106 @@ local function ixRoot()
     return ch and ch:FindFirstChild("HumanoidRootPart")
 end
 
-local function ixCollectPrompts(root, range)
-    local out = {}
+local function ixBasePart(of)
+    local p = of
+    while p and not p:IsA("BasePart") do p = p.Parent end
+    return p
+end
+
+-- 收集范围内的 prompt，并把「必须贴近/必须有视线」的限制放宽
+local function ixPrep(root, range)
+    local list = {}
     for _, v in ipairs(workspace:GetDescendants()) do
         if v:IsA("ProximityPrompt") and v.Enabled then
-            local part = v.Parent
-            while part and not part:IsA("BasePart") do part = part.Parent end
-            if part and (part.Position - root.Position).Magnitude <= (range or ixRange) then
-                out[#out + 1] = v
+            local part = ixBasePart(v.Parent)
+            if part and (part.Position - root.Position).Magnitude <= range then
+                local rec = ixSaved[v]
+                if not rec then
+                    rec = {
+                        hold = v.HoldDuration,
+                        dist = v.MaxActivationDistance,
+                        los = v.RequiresLineOfSight,
+                    }
+                    ixSaved[v] = rec
+                end
+                pcall(function()
+                    v.HoldDuration = 0
+                    v.MaxActivationDistance = math.max(rec.dist or 10, 10000)
+                    v.RequiresLineOfSight = false
+                end)
+                list[#list + 1] = v
             end
         end
     end
-    return out
+    return list
+end
+
+-- 真正触发：Begin → 等一帧 → End（同一帧内 Begin+End 会被判定为无效长按）
+local function ixFire(prompt)
+    pcall(function()
+        prompt:InputHoldBegin()
+        task.wait(0.03)
+        prompt:InputHoldEnd()
+    end)
+end
+
+local function ixClickClose(root, range)
+    local n = 0
+    for _, v in ipairs(workspace:GetDescendants()) do
+        if v:IsA("ClickDetector") then
+            local part = ixBasePart(v.Parent)
+            if part and (part.Position - root.Position).Magnitude <= range then
+                local ok = pcall(function() fireclickdetector(v) end)
+                if not ok then
+                    pcall(function()
+                        local conns = getconnections and getconnections(v.MouseClick)
+                        if conns and conns[1] then
+                            if conns[1].Fire then conns[1]:Fire() elseif conns[1].Function then conns[1].Function() end
+                            ok = true
+                        end
+                    end)
+                end
+                if ok then n = n + 1 end
+            end
+        end
+    end
+    return n
 end
 
 local function ixTrigger(range, tag)
     local useRange = range or ixRange
     local root = ixRoot()
-    if not root then return end
-    local prompts = ixCollectPrompts(root, useRange)
-    local hit = 0
+    if not root then return 0 end
 
+    local prompts = ixPrep(root, useRange)
+    local now = os.clock()
+    local fired = 0
     for _, pr in ipairs(prompts) do
-        pcall(function()
-            -- 记原值并清零，让它瞬发
-            if ixSaved[pr] == nil then ixSaved[pr] = pr.HoldDuration end
-            if pr.HoldDuration ~= 0 then pr.HoldDuration = 0 end
-            pr:InputHoldBegin()
-            pr:InputHoldEnd()
-            hit = hit + 1
-        end)
-    end
-
-    -- 顺带拍最近的 ClickDetector
-    for _, v in ipairs(workspace:GetDescendants()) do
-        if v:IsA("ClickDetector") then
-            local part = v.Parent
-            while part and not part:IsA("BasePart") do part = part.Parent end
-            if part and (part.Position - root.Position).Magnitude <= useRange then
-                pcall(function() fireclickdetector(v) end)
-                hit = hit + 1
-            end
+        local last = ixCool[pr] or 0
+        if now - last >= (ixInterval * 0.8) then
+            ixCool[pr] = now
+            ixFire(pr)
+            fired = fired + 1
         end
     end
+    local clicked = ixClickClose(root, useRange)
 
     pcall(function()
-        ixStat:SetTitle(hit > 0
-            and ("%s：触发 %d 个（范围 %d）"):format(tag or "即时互动", hit, useRange)
-            or ("%s：范围内没有互动点（%d 格）"):format(tag or "即时互动", useRange))
+        ixStat:SetTitle(("%s：互动点 %d / 触发 %d / 点击物 %d（范围 %d）"):format(
+            tag or "即时互动", #prompts, fired, clicked, useRange))
     end)
+    return fired + clicked
+end
+
+local function ixRestore()
+    for pr, rec in pairs(ixSaved) do
+        pcall(function()
+            pr.HoldDuration = rec.hold
+            pr.MaxActivationDistance = rec.dist
+            pr.RequiresLineOfSight = rec.los
+        end)
+    end
+    ixSaved, ixCool = {}, {}
 end
 
 ixSec:Toggle({ Title = "自动即时互动（持续自动触发）", Value = false, Callback = function(state)
@@ -3598,11 +3693,8 @@ ixSec:Toggle({ Title = "自动即时互动（持续自动触发）", Value = fal
     if state then
         pcall(function() ixStat:SetTitle("即时互动：开启中") end)
     else
-        for pr, d in pairs(ixSaved) do
-            pcall(function() pr.HoldDuration = d end)
-        end
-        ixSaved = {}
-        pcall(function() ixStat:SetTitle("即时互动：已关闭（长按时间已还原）") end)
+        ixRestore()
+        pcall(function() ixStat:SetTitle("即时互动：已关闭（互动点限制已还原）") end)
     end
 end })
 
@@ -3611,12 +3703,24 @@ ixSec:Input({ Title = "互动间隔（秒，默认 0.5）", Placeholder = "0.5",
     if n and n >= 0.05 then ixInterval = n end
 end })
 
-ixSec:Input({ Title = "互动范围（格，默认 12）", Placeholder = "12", Value = "", Callback = function(v)
+ixSec:Input({ Title = "互动范围（格，默认 30）", Placeholder = "30", Value = "", Callback = function(v)
     local n = tonumber(v)
     if n and n > 0 then ixRange = n end
 end })
 
 ixSec:Button({ Title = "立即触发一次（自动模式参数）", Callback = function() pcall(ixTrigger, ixRange, "自动即时互动") end })
+
+-- 自动循环（开关打开时按间隔持续触发）
+task.spawn(function()
+    while true do
+        if ixOn then
+            pcall(ixTrigger, ixRange, "自动即时互动")
+            task.wait(math.max(0.1, ixInterval))
+        else
+            task.wait(0.3)
+        end
+    end
+end)
 
 -- ----- 互动时间：自定义所有互动点的长按时长 -----
 local tmOn, tmValue = false, 0.1
