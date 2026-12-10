@@ -3035,6 +3035,7 @@ end)
 -- 更多游戏脚本：下拉/输入筛选，选中后内容显示在下面
 -- =========================================================
 local MORE_GAMES = {
+        "Dead Rails",
         "犯罪模拟器",
         "100波之后",
         "剥皮土豆",
@@ -5756,6 +5757,37 @@ tool:Button({ Title = "紫色手电筒买东西时使用", Callback = function()
 end })
 
 end)
+
+GameBuilders["Dead Rails"] = function(Tab)
+
+local a = Tab:Section({ Title = "Dead Rails（僵尸火车）" })
+
+a:Button({ Title = "自动债券 + 自动拾取 + 自动通关", Callback = function()
+Load("https://pastebin.com/raw/mbm9XDQG")
+end })
+
+a:Button({ Title = "Sapphire Hub（免key 综合）", Callback = function()
+Load("https://pastefy.app/dYhIk26Z/raw")
+end })
+
+a:Button({ Title = "自动 Bond（明文，最轻）", Callback = function()
+Load("https://scriptblox.com/raw/Dead-Rails-auto-bonds-232572")
+end })
+
+a:Button({ Title = "Ringta（自动债券）", Callback = function()
+Load("https://raw.githubusercontent.com/erewe23/deadrailsring.github.io/refs/heads/main/ringta.lua")
+end })
+
+a:Button({ Title = "BERPA Hub（开源 自动Bond）", Callback = function()
+Load("https://scriptblox.com/raw/Dead-Rails-OP-AUTO-BOND-KEYLESS-or-BERPA-HUB-230382")
+end })
+
+a:Button({ Title = "一键脚本（免key 综合）", Callback = function()
+Load("https://scriptblox.com/raw/Dead-Rails-NO-KEY-NEW-2026-BEST-Script-232173")
+end })
+
+a:Paragraph({ Title = "以上均为免 key 版本；需要 key 的 NEOX / Snowy Hub 功能更强但不便自动加载" })
+end
 
 GameBuilders["犯罪模拟器"] = function(Tab)
 
