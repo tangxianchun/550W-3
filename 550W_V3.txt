@@ -2091,7 +2091,7 @@ local function amFire()
 end
 
 -- ===== 自瞄悬浮按钮（显示 / 长按或点击 / 固定）=====
-local amBtnGui, amBtn = nil, nil
+local amBtnGui, amBtn, amDot, amStroke = nil, nil, nil, nil
 local amBtnShown, amBtnPin, amBtnHold = false, false, true
 
 local function amBtnParent()
@@ -2105,11 +2105,15 @@ end
 local function amPaintBtn()
     if not (amBtn and amBtn.Parent) then return end
     if AM.on then
-        amBtn.BackgroundColor3 = Color3.fromRGB(70, 140, 200)
-        amBtn.Text = "瞄ON"
+        amBtn.BackgroundColor3 = Color3.fromRGB(46, 130, 190)
+        amBtn.Text = "自瞄中"
+        if amDot then amDot.BackgroundColor3 = Color3.fromRGB(180, 220, 255) end
+        if amStroke then amStroke.Transparency = 0.1 end
     else
         amBtn.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
-        amBtn.Text = "瞄"
+        amBtn.Text = "自瞄"
+        if amDot then amDot.BackgroundColor3 = Color3.fromRGB(90, 90, 100) end
+        if amStroke then amStroke.Transparency = 0.35 end
     end
 end
 
@@ -2124,24 +2128,37 @@ local function amBuildBtn()
     if not amBtnGui.Parent then amBtnGui.Parent = LocalPlayer:WaitForChild("PlayerGui") end
 
     local b = Instance.new("TextButton")
-    b.Size = UDim2.new(0, 62, 0, 62)
-    b.Position = UDim2.new(1, -78, 0, 400)
+    b.Name = "AimButton"
+    b.Size = UDim2.new(0, 76, 0, 76)
+    b.Position = UDim2.new(1, -92, 0, 400)
     b.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
-    b.BackgroundTransparency = 0.08
+    b.BackgroundTransparency = 0.05
     b.BorderSizePixel = 0
-    b.Font = Enum.Font.GothamBold
-    b.TextSize = 14
+    b.Font = Enum.Font.GothamBlack
+    b.TextSize = 15
     b.TextColor3 = Color3.new(1, 1, 1)
-    b.Text = "瞄"
+    b.Text = "自瞄"
     b.AutoButtonColor = false
+    b.Active = true
+    b.Selectable = false
     b.Parent = amBtnGui
     Instance.new("UICorner", b).CornerRadius = UDim.new(1, 0)
+
     local st = Instance.new("UIStroke")
     st.Thickness = 2
     st.Color = Color3.fromRGB(150, 170, 255)
     st.Transparency = 0.35
     st.Parent = b
-    amBtn = b
+
+    local dot = Instance.new("Frame")
+    dot.Size = UDim2.new(0, 12, 0, 12)
+    dot.Position = UDim2.new(0.5, -6, 0, 10)
+    dot.BackgroundColor3 = Color3.fromRGB(90, 90, 100)
+    dot.BorderSizePixel = 0
+    dot.Parent = b
+    Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
+
+    amBtn, amDot, amStroke = b, dot, st
 
     local downAt, dragStart, startPos, moved = 0, nil, nil, false
 
@@ -2169,10 +2186,11 @@ local function amBuildBtn()
         end)
     end)
 
-    -- 拖动（固定时禁拖）
+    -- 拖动（固定时禁拖；moved 每次按下重置）
     b.InputBegan:Connect(function(i)
-        if amBtnPin then return end
         if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+            moved = false
+            if amBtnPin then return end
             dragStart, startPos = i.Position, b.Position
         end
     end)
@@ -4964,17 +4982,22 @@ LazyTab("传送", '73117402515775', function(Tab)
         pcall(function() ctStat:SetTitle("已生成，装备后点地面即可传送") end)
     end })
 
-    -- ===== 瞬移悬浮按钮（可拖动，点一下开关「点击传送模式」）=====
-    local tpGui, tpBtn, tpShowing = nil, nil, false
+    -- ===== 瞬移悬浮按钮（样式与车辆加速一致：76×76 + 描边 + 顶部小灯）=====
+    local tpGui, tpBtn, tpDot, tpStroke, tpShowing = nil, nil, nil, nil, false
+    local tpPin = false
 
     local function paintTpBtn()
         if not (tpBtn and tpBtn.Parent) then return end
         if clickMode then
-            tpBtn.BackgroundColor3 = Color3.fromRGB(70, 150, 200)
-            tpBtn.Text = "瞬ON"
+            tpBtn.BackgroundColor3 = Color3.fromRGB(40, 130, 190)
+            tpBtn.Text = "瞬移中"
+            if tpDot then tpDot.BackgroundColor3 = Color3.fromRGB(180, 225, 255) end
+            if tpStroke then tpStroke.Transparency = 0.1 end
         else
             tpBtn.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
-            tpBtn.Text = "瞬"
+            tpBtn.Text = "瞬移"
+            if tpDot then tpDot.BackgroundColor3 = Color3.fromRGB(90, 90, 100) end
+            if tpStroke then tpStroke.Transparency = 0.35 end
         end
     end
 
@@ -4991,54 +5014,66 @@ LazyTab("传送", '73117402515775', function(Tab)
                 if not hosted or not tpGui.Parent then tpGui.Parent = LocalPlayer.PlayerGui end
 
                 local b = Instance.new("TextButton")
-                b.Size = UDim2.new(0, 62, 0, 62)
-                b.Position = UDim2.new(1, -78, 0, 330)
+                b.Name = "TpButton"
+                b.Size = UDim2.new(0, 76, 0, 76)
+                b.Position = UDim2.new(1, -92, 0, 330)
                 b.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
-                b.BackgroundTransparency = 0.08
+                b.BackgroundTransparency = 0.05
                 b.BorderSizePixel = 0
-                b.Font = Enum.Font.GothamBold
-                b.TextSize = 14
+                b.Font = Enum.Font.GothamBlack
+                b.TextSize = 15
                 b.TextColor3 = Color3.new(1, 1, 1)
-                b.Text = "瞬"
+                b.Text = "瞬移"
                 b.AutoButtonColor = false
+                b.Active = true
+                b.Selectable = false
                 b.Parent = tpGui
                 Instance.new("UICorner", b).CornerRadius = UDim.new(1, 0)
+
                 local st = Instance.new("UIStroke")
                 st.Thickness = 2
                 st.Color = Color3.fromRGB(120, 190, 230)
-                st.Transparency = 0.3
+                st.Transparency = 0.35
                 st.Parent = b
-                tpBtn = b
 
-                -- 拖动（阈值 8px，拖动不触发开关）
-                local dragging, moved, dragStart, startPos = false, false, nil, nil
+                local dot = Instance.new("Frame")
+                dot.Size = UDim2.new(0, 12, 0, 12)
+                dot.Position = UDim2.new(0.5, -6, 0, 10)
+                dot.BackgroundColor3 = Color3.fromRGB(90, 90, 100)
+                dot.BorderSizePixel = 0
+                dot.Parent = b
+                Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
+
+                tpBtn, tpDot, tpStroke = b, dot, st
+
+                -- 拖动 + 轻点（与其它悬浮按钮同一套逻辑）
+                local dragStart, startPos, moved = nil, nil, false
                 b.InputBegan:Connect(function(i)
                     if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-                        dragging, moved = true, false
+                        moved = false
+                        if tpPin then return end
                         dragStart, startPos = i.Position, b.Position
-                        i.Changed:Connect(function()
-                            if i.UserInputState == Enum.UserInputState.End then
-                                dragging = false
-                                if not moved then
-                                    clickMode = not clickMode
-                                    paintTpBtn()
-                                    pcall(function()
-                                        ctStat:SetTitle(clickMode and "瞬移已开启：点场景即传" or "瞬移已关闭")
-                                    end)
-                                end
-                            end
-                        end)
                     end
                 end)
-                b.InputChanged:Connect(function(i)
-                    if not dragging then return end
-                    if i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch then
+                UISvc.InputChanged:Connect(function(i)
+                    if tpPin or not dragStart then return end
+                    if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement then
                         local d = i.Position - dragStart
                         if math.abs(d.X) > 8 or math.abs(d.Y) > 8 then moved = true end
                         if moved then
                             b.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
                         end
                     end
+                end)
+                UISvc.InputEnded:Connect(function() dragStart = nil end)
+
+                b.MouseButton1Up:Connect(function()
+                    if moved then return end
+                    clickMode = not clickMode
+                    paintTpBtn()
+                    pcall(function()
+                        ctStat:SetTitle(clickMode and "瞬移已开启：点场景即传" or "瞬移已关闭")
+                    end)
                 end)
             end
             tpGui.Enabled = true
@@ -5058,6 +5093,12 @@ LazyTab("传送", '73117402515775', function(Tab)
         Callback = function(state)
             showTpButton(state)
         end,
+    })
+
+    ctSec:Toggle({
+        Title = "固定瞬移悬浮按钮位置",
+        Value = false,
+        Callback = function(state) tpPin = state end,
     })
 
     -- 全局点击监听（只在模式开启且没点 UI 时生效）
