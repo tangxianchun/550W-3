@@ -3663,10 +3663,11 @@ local function ixTrigger(range, tag)
     local fired = 0
     for _, pr in ipairs(prompts) do
         local last = ixCool[pr] or 0
-        if now - last >= (ixInterval * 0.8) then
+        if now - last >= (ixInterval * 0.5) then
             ixCool[pr] = now
-            ixFire(pr)
             fired = fired + 1
+            -- 并发触发：不等上一个的 0.03 秒，多个互动点同时按
+            task.spawn(function() ixFire(pr) end)
         end
     end
     local clicked = ixClickClose(root, useRange)
@@ -3711,9 +3712,10 @@ end })
 
 ixSec:Button({ Title = "立即触发一次（自动模式参数）", Callback = function() pcall(ixTrigger, ixRange, "自动即时互动") end })
 
--- ===== 即时互动悬浮按钮（自动 / 手动 两个，都可固定）=====
+-- ===== 即时互动悬浮按钮（自动 / 手动，样式与车辆加速一致）=====
 local ixBtnGui = nil
 local ixAutoBtn, ixManualBtn = nil, nil
+local ixAutoDot, ixManualDot = nil, nil
 local ixAutoShown, ixManualShown = false, false
 local ixAutoPin, ixManualPin = false, false
 
@@ -3729,99 +3731,121 @@ local function ixGuiEnsure()
     return ixBtnGui
 end
 
-local function ixMakeBtn(name, text, y, color)
+-- 与车辆加速按钮同样的样式：76×76 圆形 + 描边 + 顶部小灯
+local function ixMakeBtn(name, text, y, strokeColor)
     local gui = ixGuiEnsure()
     local b = Instance.new("TextButton")
     b.Name = name
-    b.Size = UDim2.new(0, 60, 0, 60)
-    b.Position = UDim2.new(1, -76, 0, y)
+    b.Size = UDim2.new(0, 76, 0, 76)
+    b.Position = UDim2.new(1, -92, 0, y)
     b.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
-    b.BackgroundTransparency = 0.08
+    b.BackgroundTransparency = 0.05
     b.BorderSizePixel = 0
-    b.Font = Enum.Font.GothamBold
-    b.TextSize = 13
+    b.Font = Enum.Font.GothamBlack
+    b.TextSize = 15
     b.TextColor3 = Color3.new(1, 1, 1)
     b.Text = text
     b.AutoButtonColor = false
+    b.Active = true
+    b.Selectable = false
     b.Parent = gui
     Instance.new("UICorner", b).CornerRadius = UDim.new(1, 0)
+
     local st = Instance.new("UIStroke")
     st.Thickness = 2
-    st.Color = color
+    st.Color = strokeColor
     st.Transparency = 0.35
     st.Parent = b
-    return b
+
+    local dot = Instance.new("Frame")
+    dot.Size = UDim2.new(0, 12, 0, 12)
+    dot.Position = UDim2.new(0.5, -6, 0, 10)
+    dot.BackgroundColor3 = Color3.fromRGB(90, 90, 100)
+    dot.BorderSizePixel = 0
+    dot.Parent = b
+    Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
+
+    return b, dot, st
 end
 
 local function ixPaintButtons()
     if ixAutoBtn and ixAutoBtn.Parent then
         if ixOn then
-            ixAutoBtn.BackgroundColor3 = Color3.fromRGB(80, 160, 90)
-            ixAutoBtn.Text = "自动ON"
+            ixAutoBtn.BackgroundColor3 = Color3.fromRGB(46, 160, 74)
+            ixAutoBtn.Text = "互动中"
+            if ixAutoDot then ixAutoDot.BackgroundColor3 = Color3.fromRGB(180, 255, 190) end
         else
             ixAutoBtn.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
             ixAutoBtn.Text = "自动"
+            if ixAutoDot then ixAutoDot.BackgroundColor3 = Color3.fromRGB(90, 90, 100) end
         end
     end
 end
 
--- 拖动逻辑（可固定）
-local function ixMakeDraggable(b, isPinned)
-    local dragging, moved, dragStart, startPos = false, false, nil, nil
+local function ixSetAuto(on)
+    ixOn = on
+    if ixOn then
+        pcall(ixTrigger, ixRange, "悬浮按钮")
+    else
+        pcall(ixRestore)
+    end
+    ixPaintButtons()
+    pcall(function()
+        ixStat:SetTitle(ixOn and "即时互动：已通过悬浮按钮开启" or "即时互动：已通过悬浮按钮关闭")
+    end)
+end
+
+-- 拖动（固定时禁拖），跟车辆按钮同一套阈值
+local function ixBindDrag(b, pinCheck)
+    local dragStart, startPos, moved = nil, nil, false
     b.InputBegan:Connect(function(i)
         if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-            dragging, moved = true, false
+            moved = false                     -- 每次按下都重置，否则拖过一次后就永远点不动
+            if pinCheck() then return end
             dragStart, startPos = i.Position, b.Position
         end
     end)
-    b.InputChanged:Connect(function(i)
-        if not dragging or isPinned() then return end
+    UISvc.InputChanged:Connect(function(i)
+        if pinCheck() or not dragStart then return end
         if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement then
             local d = i.Position - dragStart
-            if math.abs(d.X) > 8 or math.abs(d.Y) > 8 then moved = true end
-            if moved then
+            if math.abs(d.X) > 8 or math.abs(d.Y) > 8 then
+                moved = true
                 b.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
             end
         end
     end)
+    UISvc.InputEnded:Connect(function() dragStart = nil end)
     return function() return moved end
 end
 
 local function ixBuildAuto()
     if ixAutoBtn then return end
-    ixAutoBtn = ixMakeBtn("IxAuto", "自动", 150, Color3.fromRGB(140, 220, 150))
-    local wasMoved = ixMakeDraggable(ixAutoBtn, function() return ixAutoPin end)
-    ixAutoBtn.InputBegan:Connect(function(i)
-        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-            i.Changed:Connect(function()
-                if i.UserInputState == Enum.UserInputState.End then
-                    if not wasMoved() then
-                        ixOn = not ixOn
-                        if ixOn then pcall(ixTrigger, ixRange, "悬浮按钮") else pcall(ixRestore) end
-                        ixPaintButtons()
-                        pcall(function()
-                            ixStat:SetTitle(ixOn and "即时互动：已通过悬浮按钮开启" or "即时互动：已通过悬浮按钮关闭")
-                        end)
-                    end
-                end
-            end)
-        end
+    ixAutoBtn, ixAutoDot = ixMakeBtn("IxAuto", "自动", 150, Color3.fromRGB(120, 220, 140))
+    local wasMoved = ixBindDrag(ixAutoBtn, function() return ixAutoPin end)
+
+    ixAutoBtn.MouseButton1Down:Connect(function() end)
+    ixAutoBtn.MouseButton1Up:Connect(function()
+        if wasMoved() then return end
+        ixSetAuto(not ixOn)
     end)
     ixPaintButtons()
 end
 
 local function ixBuildManual()
     if ixManualBtn then return end
-    ixManualBtn = ixMakeBtn("IxManual", "手动", 220, Color3.fromRGB(220, 180, 120))
-    local wasMoved = ixMakeDraggable(ixManualBtn, function() return ixManualPin end)
-    ixManualBtn.InputBegan:Connect(function(i)
-        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-            i.Changed:Connect(function()
-                if i.UserInputState == Enum.UserInputState.End then
-                    if not wasMoved() then
-                        pcall(ixTrigger, ixRange, "手动悬浮按钮")
-                    end
-                end
+    ixManualBtn, ixManualDot = ixMakeBtn("IxManual", "手动", 240, Color3.fromRGB(230, 180, 110))
+    local wasMoved = ixBindDrag(ixManualBtn, function() return ixManualPin end)
+
+    -- 按下立刻触发（不等松手），松手不再做任何事
+    ixManualBtn.MouseButton1Down:Connect(function()
+        pcall(function()
+            ixTrigger(ixRange, "手动悬浮按钮")
+        end)
+        if ixManualDot then
+            ixManualDot.BackgroundColor3 = Color3.fromRGB(255, 230, 160)
+            task.delay(0.2, function()
+                if ixManualDot then ixManualDot.BackgroundColor3 = Color3.fromRGB(90, 90, 100) end
             end)
         end
     end)
@@ -3833,6 +3857,7 @@ ixSec:Toggle({ Title = "显示「自动」悬浮按钮（点一下开关自动�
         ixBuildAuto()
         if ixBtnGui then ixBtnGui.Enabled = true end
         if ixAutoBtn then ixAutoBtn.Visible = true end
+        ixPaintButtons()
     else
         if ixAutoBtn then ixAutoBtn.Visible = false end
         ixOn = false
