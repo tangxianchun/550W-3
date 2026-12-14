@@ -403,7 +403,7 @@ function Veh.showButton(on)
             local b = Instance.new("TextButton")
             b.Name = "VehButton"
             b.Size = UDim2.new(0, 76, 0, 76)              -- 做大，命中面积更足
-            b.Position = UDim2.new(1, -92, 0, 250)
+            b.Position = UDim2.new(1, -92, 0, 120)
             b.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
             b.BackgroundTransparency = 0.05
             b.BorderSizePixel = 0
@@ -2130,7 +2130,7 @@ local function amBuildBtn()
     local b = Instance.new("TextButton")
     b.Name = "AimButton"
     b.Size = UDim2.new(0, 76, 0, 76)
-    b.Position = UDim2.new(1, -92, 0, 400)
+    b.Position = UDim2.new(1, -92, 0, 120)
     b.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
     b.BackgroundTransparency = 0.05
     b.BorderSizePixel = 0
@@ -3439,6 +3439,128 @@ force:Toggle({
     Callback = function(state) lock.tpCam = state end,
 })
 
+-- ===== 相机方向行走：悬浮按钮（与车辆加速同款样式）=====
+local tpcBtnGui, tpcBtn, tpcDot, tpcStroke = nil, nil, nil, nil
+local tpcBtnShown, tpcBtnPin = false, false
+
+local function tpcPaint()
+    if not (tpcBtn and tpcBtn.Parent) then return end
+    if lock.tpCam then
+        tpcBtn.BackgroundColor3 = Color3.fromRGB(46, 150, 120)
+        tpcBtn.Text = "相机走"
+        if tpcDot then tpcDot.BackgroundColor3 = Color3.fromRGB(170, 255, 225) end
+        if tpcStroke then tpcStroke.Transparency = 0.1 end
+    else
+        tpcBtn.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
+        tpcBtn.Text = "相机走"
+        if tpcDot then tpcDot.BackgroundColor3 = Color3.fromRGB(90, 90, 100) end
+        if tpcStroke then tpcStroke.Transparency = 0.35 end
+    end
+end
+
+local function tpcBuild()
+    if tpcBtnGui then return end
+    tpcBtnGui = Instance.new("ScreenGui")
+    tpcBtnGui.Name = "XY_TpCamBtn"
+    tpcBtnGui.IgnoreGuiInset = true
+    tpcBtnGui.ResetOnSpawn = false
+    tpcBtnGui.DisplayOrder = 86
+    local ok, g = pcall(function() return gethui and gethui() end)
+    tpcBtnGui.Parent = (ok and g) or LocalPlayer:WaitForChild("PlayerGui")
+
+    local b = Instance.new("TextButton")
+    b.Name = "TpCamButton"
+    b.Size = UDim2.new(0, 76, 0, 76)
+    b.Position = UDim2.new(1, -92, 0, 120)
+    b.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
+    b.BackgroundTransparency = 0.05
+    b.BorderSizePixel = 0
+    b.Font = Enum.Font.GothamBlack
+    b.TextSize = 14
+    b.TextColor3 = Color3.new(1, 1, 1)
+    b.Text = "相机走"
+    b.AutoButtonColor = false
+    b.Active = true
+    b.Selectable = false
+    b.Parent = tpcBtnGui
+    Instance.new("UICorner", b).CornerRadius = UDim.new(1, 0)
+
+    local st = Instance.new("UIStroke")
+    st.Thickness = 2
+    st.Color = Color3.fromRGB(140, 230, 200)
+    st.Transparency = 0.35
+    st.Parent = b
+
+    local dot = Instance.new("Frame")
+    dot.Size = UDim2.new(0, 12, 0, 12)
+    dot.Position = UDim2.new(0.5, -6, 0, 10)
+    dot.BackgroundColor3 = Color3.fromRGB(90, 90, 100)
+    dot.BorderSizePixel = 0
+    dot.Parent = b
+    Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
+
+    tpcBtn, tpcDot, tpcStroke = b, dot, st
+
+    local dragStart, startPos, moved = nil, nil, false
+    b.InputBegan:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+            moved = false
+            if tpcBtnPin then return end
+            dragStart, startPos = i.Position, b.Position
+        end
+    end)
+    UISvc.InputChanged:Connect(function(i)
+        if tpcBtnPin or not dragStart then return end
+        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement then
+            local d = i.Position - dragStart
+            if math.abs(d.X) > 8 or math.abs(d.Y) > 8 then moved = true end
+            if moved then
+                b.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+            end
+        end
+    end)
+    UISvc.InputEnded:Connect(function() dragStart = nil end)
+
+    b.MouseButton1Up:Connect(function()
+        if moved then return end
+        lock.tpCam = not lock.tpCam
+        tpcPaint()
+        pcall(function()
+            if lock.tpCam then
+                forceStat:SetTitle("相机方向行走：已开启（无移动输入时朝镜头方向走）")
+            else
+                forceStat:SetTitle("相机方向行走：已关闭")
+            end
+        end)
+    end)
+
+    tpcPaint()
+end
+
+force:Toggle({ Title = "显示「相机走」悬浮按钮", Value = false, Callback = function(state)
+    tpcBtnShown = state
+    if state then
+        tpcBuild()
+        if tpcBtnGui then tpcBtnGui.Enabled = true end
+        tpcPaint()
+    elseif tpcBtnGui then
+        tpcBtnGui.Enabled = false
+        lock.tpCam = false
+        tpcPaint()
+    end
+end })
+
+force:Toggle({ Title = "固定「相机走」按钮位置", Value = false, Callback = function(state)
+    tpcBtnPin = state
+end })
+
+task.spawn(function()
+    while true do
+        if tpcBtnShown then pcall(tpcPaint) end
+        task.wait(0.3)
+    end
+end)
+
 force:Button({ Title = "恢复默认（16 / 50 / 70）", Callback = function()
     lock.speed, lock.jump, lock.fov = 16, 50, 70
     applyLock()
@@ -3839,7 +3961,7 @@ end
 
 local function ixBuildAuto()
     if ixAutoBtn then return end
-    ixAutoBtn, ixAutoDot = ixMakeBtn("IxAuto", "自动", 150, Color3.fromRGB(120, 220, 140))
+    ixAutoBtn, ixAutoDot = ixMakeBtn("IxAuto", "自动", 120, Color3.fromRGB(120, 220, 140))
     local wasMoved = ixBindDrag(ixAutoBtn, function() return ixAutoPin end)
 
     ixAutoBtn.MouseButton1Down:Connect(function() end)
@@ -3852,7 +3974,7 @@ end
 
 local function ixBuildManual()
     if ixManualBtn then return end
-    ixManualBtn, ixManualDot = ixMakeBtn("IxManual", "手动", 240, Color3.fromRGB(230, 180, 110))
+    ixManualBtn, ixManualDot = ixMakeBtn("IxManual", "手动", 120, Color3.fromRGB(230, 180, 110))
     local wasMoved = ixBindDrag(ixManualBtn, function() return ixManualPin end)
 
     -- 按下立刻触发（不等松手），松手不再做任何事
@@ -5016,7 +5138,7 @@ LazyTab("传送", '73117402515775', function(Tab)
                 local b = Instance.new("TextButton")
                 b.Name = "TpButton"
                 b.Size = UDim2.new(0, 76, 0, 76)
-                b.Position = UDim2.new(1, -92, 0, 330)
+                b.Position = UDim2.new(1, -92, 0, 120)
                 b.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
                 b.BackgroundTransparency = 0.05
                 b.BorderSizePixel = 0
