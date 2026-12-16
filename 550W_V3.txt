@@ -4231,6 +4231,10 @@ LazyTab("联动脚本", '72006204990285', function(Tab)
 
 local tool = Tab:Section({ Title = "『联动』" })
 
+tool:Button({ Title = "夜脚本（yejiaoben）", Callback = function()
+Load("https://raw.githubusercontent.com/ylt410/roblox-Script/refs/heads/main/yejiaoben")
+end })
+
 tool:Button({ Title = "Galactic", Callback = function()
 Load("https://raw.githubusercontent.com/GalacticScripts/Galactic-Hub/refs/heads/main/WindUI")
 end })
