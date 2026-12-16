@@ -107,9 +107,9 @@ local MainWindow = WindUI:CreateWindow({
     },
 })
 
--- 顶栏右上角 关闭/最小化/最大化 三个按钮放大（Mac 模式是 14px，用 UIScale 整体放到 1.5 倍）
+-- 顶栏右上角 关闭/最小化/最大化 三个按钮放大（Mac 模式 24px，UIScale 放到 2.2 倍 + 顶栏加高到 56）
 do
-    local TOPBAR_SCALE = 1.5
+    local TOPBAR_SCALE = 2.2
     local topbarRight = nil
 
     local function getRight()
@@ -147,11 +147,20 @@ do
     local function apply()
         local right = getRight()
         if not right then return end
+
+        -- 顶栏本身也要够高，否则放大后的按钮会被裁掉
+        pcall(function()
+            local topbar = MainWindow.UIElements.Main.Main.Topbar
+            if topbar and topbar.Size.Y.Offset < 56 then
+                topbar.Size = UDim2.new(1, 0, 0, 56)
+            end
+        end)
+
         for _, btn in ipairs(right:GetChildren()) do
             pcall(scaleButton, btn)
         end
         local layout = right:FindFirstChildOfClass("UIListLayout")
-        if layout then layout.Padding = UDim.new(0, 8) end
+        if layout then layout.Padding = UDim.new(0, 12) end
         -- 之后 WindUI 若重建按钮，新按钮也一并放大
         if not right:GetAttribute("BigTopbarHooked") then
             right:SetAttribute("BigTopbarHooked", true)
