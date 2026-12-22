@@ -3020,7 +3020,7 @@ local KA = {
     interval = 0.25,
     enemies = 0,
     killed = 0,
-    includePlayers = true,   -- 玩家也清
+    includePlayers = false,  -- 玩家也清（默认关）
     includeSelf = false,     -- 自己是否也清（默认关，防自杀）
     btnShown = false,
     btnPin = false,
@@ -3219,7 +3219,7 @@ kaSec:Toggle({
 
 kaSec:Toggle({
     Title = "包含玩家（其他玩家也清零）",
-    Value = true,
+    Value = false,
     Callback = function(st)
         KA.includePlayers = st
         if KA.on then pcall(kaKillAll) end
@@ -4974,198 +4974,472 @@ vLbl()
 
 
 
--- 『点击器』分组（并入「通用」页）
-    -- 本页要用到的服务（主脚本头部没有这些局部名）
-    local UIS = UISvc
-    local VIM = game:GetService("VirtualInputManager")
-    local VU = game:GetService("VirtualUser")
-    local LP = LocalPlayer
+    -- 『点击器』：一个开关 → 开启后显示悬浮窗，点它打开点击器（独立 UI，不在本面板内）
+    local clkSec = Tab:Section({ Title = "『点击器』" })
+    local clkStat = clkSec:Paragraph({ Title = "点击器：关闭" })
 
-    local CS = {
-        on = false, picking = false,
-        x = 0, y = 0, have = false,
-        interval = 0.25,
-        method = 1,
-        hideIcon = false, noMove = true,
-        clicks = 0,
-        stat = { 0, 0, 0, 0, 0, 0 },
-        iconWas = nil,
-    }
-    local METHODS = { "VirtualUser", "VIM鼠标", "mouse1click", "firesignal", "connections", "Prompt" }
-
-    local sec = Tab:Section({ Title = "『点击器』" })
-    local status = sec:Paragraph({ Title = "取点 → 试方式 → 开始（小按钮可拖动那条已并入主面板）" })
-
-    local function upd()
-        pcall(function()
-            local st = CS.stat
-            status:SetTitle(table.concat({
-                ("状态 %s | 方式 %d %s | 已点 %d"):format(CS.on and "点击中" or "停止", CS.method, METHODS[CS.method], CS.clicks),
-                ("坐标 %s | 间隔 %.2fs"):format(CS.have and ("%d,%d"):format(CS.x, CS.y) or "未取点", CS.interval),
-                ("VU %d | VIM %d | m1 %d | signal %d | conn %d | prompt %d")
-                    :format(st[1], st[2], st[3], st[4], st[5], st[6]),
-            }, "\n"))
-        end)
-    end
-
-    local function objectsAt(x, y)
-        local out = {}
-        local pg = LP:FindFirstChild("PlayerGui")
-        if not pg then return out end
-        for _, v in ipairs(pg:GetDescendants()) do
-            if v:IsA("GuiObject") and v.Visible then
-                local p2, s2 = v.AbsolutePosition, v.AbsoluteSize
-                if s2.X > 0 and x >= p2.X and x <= p2.X + s2.X and y >= p2.Y and y <= p2.Y + s2.Y then
-                    out[#out + 1] = v
-                end
-            end
-        end
-        return out
-    end
-
-    local function nearestPrompt()
-        local ch = LP.Character
-        local root = ch and ch:FindFirstChild("HumanoidRootPart")
-        if not root then return nil end
-        local best, bestD = nil, math.huge
-        for _, v in ipairs(workspace:GetDescendants()) do
-            if v:IsA("ProximityPrompt") and v.Enabled then
-                local part = v.Parent
-                while part and not part:IsA("BasePart") do part = part.Parent end
-                if part then
-                    local d = (part.Position - root.Position).Magnitude
-                    if d <= (v.MaxActivationDistance or 10) and d < bestD then best, bestD = v, d end
-                end
-            end
-        end
-        return best
-    end
-
-    local function clickOnce()
-        local i = CS.method
-        local ok = false
-        pcall(function()
-            if i == 1 then
-                VU:ClickButton1(Vector2.new(CS.x, CS.y)); ok = true
-            elseif i == 2 then
-                if not CS.noMove then VIM:SendMouseMove(CS.x, CS.y) end
-                VIM:SendMouseButtonEvent(CS.x, CS.y, 0, true, game, 0)
-                task.wait(0.02)
-                VIM:SendMouseButtonEvent(CS.x, CS.y, 0, false, game, 0)
-                ok = true
-            elseif i == 3 then
-                if type(mouse1click) == "function" then mouse1click(); ok = true end
-            elseif i == 4 then
-                if type(firesignal) == "function" then
-                    for _, obj in ipairs(objectsAt(CS.x, CS.y)) do
-                        if obj:IsA("GuiButton") then
-                            pcall(firesignal, obj.MouseButton1Click); ok = true
-                        end
+    local function clkDestroy()
+        for _, host in ipairs({ CoreGui, LocalPlayer:FindFirstChild("PlayerGui") }) do
+            if host then
+                for _, obj in ipairs(host:GetChildren()) do
+                    if obj:IsA("ScreenGui") and obj.Name == "ClickerStandalone" then
+                        pcall(function() obj:Destroy() end)
                     end
                 end
-            elseif i == 5 then
-                if type(getconnections) == "function" then
-                    for _, obj in ipairs(objectsAt(CS.x, CS.y)) do
-                        if obj:IsA("GuiButton") then
-                            local okc, conns = pcall(getconnections, obj.MouseButton1Click)
-                            if okc and type(conns) == "table" and #conns > 0 then
-                                pcall(function()
-                                    local c = conns[1]
-                                    if type(c.Fire) == "function" then c:Fire()
-                                    elseif type(c.Function) == "function" then c.Function() end
-                                end)
-                                ok = true
+            end
+        end
+    end
+
+    clkSec:Toggle({
+        Title = "点击器（开启后显示悬浮窗）",
+        Value = false,
+        Callback = function(st)
+            if not st then
+                clkDestroy()
+                pcall(function() clkStat:SetTitle("点击器：关闭") end)
+                return
+            end
+            clkDestroy()
+            local ok, err = pcall(function()
+                --[[
+                    连点器（独立悬浮窗 · 新 UI，不在 550W 面板里）
+                    ------------------------------------------------------------
+                    执行后屏幕右侧出现圆形「连点」按钮，点它展开面板：
+                      · 取点：在屏幕上点一下目标位置
+                      · 方式：6 种点击方式可切换
+                      · 间隔：用 − / ＋ 调（0.05 ~ 2 秒）
+                      · 测试 / 清零 / 计数
+                ]]
+
+                local Players = game:GetService("Players")
+                local VIM = game:GetService("VirtualInputManager")
+                local UIS = game:GetService("UserInputService")
+                local VU = game:GetService("VirtualUser")
+                local LP = Players.LocalPlayer
+
+                -- 清理旧点击器界面
+                do
+                    local hosts = {}
+                    local ok, g = pcall(function() return gethui and gethui() end)
+                    if ok and g then hosts[#hosts + 1] = g end
+                    ok, g = pcall(function() return game:GetService("CoreGui") end)
+                    if ok and g then hosts[#hosts + 1] = g end
+                    local pg = LP:FindFirstChild("PlayerGui")
+                    if pg then hosts[#hosts + 1] = pg end
+                    for _, host in ipairs(hosts) do
+                        for _, obj in ipairs(host:GetChildren()) do
+                            if obj:IsA("ScreenGui") and obj.Name == "ClickerStandalone" then
+                                pcall(function() obj:Destroy() end)
                             end
                         end
                     end
                 end
-            elseif i == 6 then
-                local pr = nearestPrompt()
-                if pr then
-                    pr:InputHoldBegin(); task.wait(0.05); pr:InputHoldEnd(); ok = true
+
+                local CS = {
+                    on = false, picking = false,
+                    x = 0, y = 0, have = false,
+                    interval = 0.25,
+                    method = 1,
+                    clicks = 0,
+                    stat = { 0, 0, 0, 0, 0, 0 },
+                }
+                local METHODS = { "VirtualUser", "VIM", "mouse1click", "firesignal", "connections", "Prompt" }
+
+                local function guiParent()
+                    local ok, g = pcall(function() return gethui and gethui() end)
+                    if ok and g then return g end
+                    ok, g = pcall(function() return game:GetService("CoreGui") end)
+                    if ok and g then return g end
+                    return LP:WaitForChild("PlayerGui")
                 end
-            end
-        end)
-        if ok then
-            CS.stat[i] = CS.stat[i] + 1
-            CS.clicks = CS.clicks + 1
-        end
-        upd()
-    end
 
-    -- 取点：登记下一次屏幕点击
-    local conn
-    conn = UIS.InputBegan:Connect(function(input)
-        if not CS.picking then return end
-        local t = input.UserInputType
-        if t == Enum.UserInputType.Touch or t == Enum.UserInputType.MouseButton1 then
-            local p2 = input.Position
-            CS.x, CS.y, CS.have = math.floor(p2.X), math.floor(p2.Y), true
-            CS.picking = false
-            upd()
-        end
-    end)
+                -- ===== 点击实现 =====
+                local function objectsAt(x, y)
+                    local out = {}
+                    local pg = LP:FindFirstChild("PlayerGui")
+                    if not pg then return out end
+                    for _, v in ipairs(pg:GetDescendants()) do
+                        if v:IsA("GuiObject") and v.Visible then
+                            local p, s = v.AbsolutePosition, v.AbsoluteSize
+                            if s.X > 0 and x >= p.X and x <= p.X + s.X and y >= p.Y and y <= p.Y + s.Y then
+                                out[#out + 1] = v
+                            end
+                        end
+                    end
+                    return out
+                end
 
-    sec:Button({ Title = "取点（按下去再点屏幕）", Callback = function()
-        CS.picking = true
-        upd()
-    end })
+                local function nearestPrompt()
+                    local ch = LP.Character
+                    local root = ch and ch:FindFirstChild("HumanoidRootPart")
+                    if not root then return nil end
+                    local best, bestD = nil, math.huge
+                    for _, v in ipairs(workspace:GetDescendants()) do
+                        if v:IsA("ProximityPrompt") and v.Enabled then
+                            local part = v.Parent
+                            while part and not part:IsA("BasePart") do part = part.Parent end
+                            if part then
+                                local d = (part.Position - root.Position).Magnitude
+                                if d <= (v.MaxActivationDistance or 10) and d < bestD then best, bestD = v, d end
+                            end
+                        end
+                    end
+                    return best
+                end
 
-    sec:Button({ Title = "开始 / 停止", Callback = function()
-        if not CS.have then
-            pcall(function() status:SetTitle("先取点：点上面那个按钮，然后在屏幕上点一下目标位置") end)
-            return
-        end
-        CS.on = not CS.on
-        upd()
-    end })
+                local function clickOnce()
+                    local i = CS.method
+                    local ok = false
+                    pcall(function()
+                        if i == 1 then
+                            VU:ClickButton1(Vector2.new(CS.x, CS.y)); ok = true
+                        elseif i == 2 then
+                            VIM:SendMouseButtonEvent(CS.x, CS.y, 0, true, game, 0)
+                            task.wait(0.02)
+                            VIM:SendMouseButtonEvent(CS.x, CS.y, 0, false, game, 0)
+                            ok = true
+                        elseif i == 3 then
+                            if type(mouse1click) == "function" then mouse1click(); ok = true end
+                        elseif i == 4 then
+                            if type(firesignal) == "function" then
+                                for _, obj in ipairs(objectsAt(CS.x, CS.y)) do
+                                    if obj:IsA("GuiButton") then
+                                        pcall(firesignal, obj.MouseButton1Click); ok = true
+                                    end
+                                end
+                            end
+                        elseif i == 5 then
+                            if type(getconnections) == "function" then
+                                for _, obj in ipairs(objectsAt(CS.x, CS.y)) do
+                                    if obj:IsA("GuiButton") then
+                                        local okc, conns = pcall(getconnections, obj.MouseButton1Click)
+                                        if okc and type(conns) == "table" and #conns > 0 then
+                                            pcall(function()
+                                                local c = conns[1]
+                                                if type(c.Fire) == "function" then c:Fire()
+                                                elseif type(c.Function) == "function" then c.Function() end
+                                            end)
+                                            ok = true
+                                        end
+                                    end
+                                end
+                            end
+                        elseif i == 6 then
+                            local pr = nearestPrompt()
+                            if pr then pr:InputHoldBegin(); task.wait(0.05); pr:InputHoldEnd(); ok = true end
+                        end
+                    end)
+                    if ok then
+                        CS.stat[i] = CS.stat[i] + 1
+                        CS.clicks = CS.clicks + 1
+                    end
+                end
 
-    sec:Button({ Title = "换点击方式", Callback = function()
-        CS.method = CS.method % #METHODS + 1
-        upd()
-    end })
+                -- ===== 界面 =====
+                local sg = Instance.new("ScreenGui")
+                sg.Name = "ClickerStandalone"
+                sg.IgnoreGuiInset = true
+                sg.ResetOnSpawn = false
+                sg.DisplayOrder = 85
+                pcall(function() sg.Parent = guiParent() end)
+                if not sg.Parent then sg.Parent = LP:WaitForChild("PlayerGui") end
 
-    sec:Button({ Title = "测一次当前方式", Callback = function() clickOnce() end })
+                -- 悬浮圆钮
+                local fab = Instance.new("TextButton")
+                fab.Name = "Fab"
+                fab.Size = UDim2.new(0, 60, 0, 60)
+                fab.Position = UDim2.new(1, -76, 0, 200)
+                fab.BackgroundColor3 = Color3.fromRGB(110, 80, 220)
+                fab.BackgroundTransparency = 0.05
+                fab.BorderSizePixel = 0
+                fab.Font = Enum.Font.GothamBlack
+                fab.TextSize = 14
+                fab.TextColor3 = Color3.new(1, 1, 1)
+                fab.Text = "连点"
+                fab.AutoButtonColor = false
+                fab.Parent = sg
+                Instance.new("UICorner", fab).CornerRadius = UDim.new(1, 0)
+                local fabStroke = Instance.new("UIStroke")
+                fabStroke.Thickness = 2
+                fabStroke.Color = Color3.fromRGB(170, 150, 255)
+                fabStroke.Transparency = 0.3
+                fabStroke.Parent = fab
 
-    sec:Button({ Title = "间隔 0.25s", Callback = function(b)
-        local steps = { 0.05, 0.1, 0.25, 0.5, 1, 2 }
-        local i = 1
-        for k, v in ipairs(steps) do
-            if math.abs(v - CS.interval) < 0.001 then i = k % #steps + 1 break end
-        end
-        CS.interval = steps[i]
-        pcall(function() b:SetTitle(("间隔 %.2fs"):format(CS.interval)) end)
-        upd()
-    end })
+                -- 面板
+                local panel = Instance.new("Frame")
+                panel.Size = UDim2.new(0, 300, 0, 332)
+                panel.Position = UDim2.new(0.5, -150, 0.5, -166)
+                panel.BackgroundColor3 = Color3.fromRGB(14, 16, 24)
+                panel.BackgroundTransparency = 0.04
+                panel.BorderSizePixel = 0
+                panel.Visible = false
+                panel.Active = true
+                panel.Parent = sg
+                Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 16)
+                local pStroke = Instance.new("UIStroke")
+                pStroke.Thickness = 1.5
+                pStroke.Color = Color3.fromRGB(110, 190, 255)
+                pStroke.Transparency = 0.4
+                pStroke.Parent = panel
 
-    sec:Button({ Title = "不动指针：开", Callback = function(b)
-        CS.noMove = not CS.noMove
-        pcall(function() b:SetTitle(CS.noMove and "不动指针：开" or "不动指针：关") end)
-    end })
+                -- 顶部
+                local header = Instance.new("Frame")
+                header.Size = UDim2.new(1, 0, 0, 40)
+                header.BackgroundColor3 = Color3.fromRGB(24, 34, 56)
+                header.BackgroundTransparency = 0.08
+                header.BorderSizePixel = 0
+                header.Active = true
+                header.Parent = panel
+                Instance.new("UICorner", header).CornerRadius = UDim.new(0, 16)
 
-    sec:Button({ Title = "清计数", Callback = function()
-        CS.clicks = 0
-        CS.stat = { 0, 0, 0, 0, 0, 0 }
-        upd()
-    end })
+                local hTitle = Instance.new("TextLabel")
+                hTitle.Size = UDim2.new(1, -80, 1, 0)
+                hTitle.Position = UDim2.new(0, 14, 0, 0)
+                hTitle.BackgroundTransparency = 1
+                hTitle.Font = Enum.Font.GothamBlack
+                hTitle.TextSize = 14
+                hTitle.TextColor3 = Color3.fromRGB(200, 230, 255)
+                hTitle.TextXAlignment = Enum.TextXAlignment.Left
+                hTitle.Text = "连点器"
+                hTitle.Parent = header
 
-    task.spawn(function()
-        local nextAt = os.clock()
-        while true do
-            if CS.on and CS.have and not CS.picking then
-                clickOnce()
-                nextAt = nextAt + CS.interval
-                local wait = nextAt - os.clock()
-                if wait < 0.005 then nextAt = os.clock(); wait = 0.005 end
-                task.wait(wait)
-            else
-                nextAt = os.clock()
-                task.wait(0.1)
-            end
-        end
-    end)
+                local closeBtn = Instance.new("TextButton")
+                closeBtn.Size = UDim2.new(0, 24, 0, 24)
+                closeBtn.Position = UDim2.new(1, -30, 0, 8)
+                closeBtn.BackgroundColor3 = Color3.fromRGB(110, 45, 55)
+                closeBtn.BorderSizePixel = 0
+                closeBtn.Font = Enum.Font.GothamBold
+                closeBtn.TextSize = 13
+                closeBtn.TextColor3 = Color3.new(1, 1, 1)
+                closeBtn.Text = "×"
+                closeBtn.Parent = header
+                Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(1, 0)
+                closeBtn.MouseButton1Click:Connect(function()
+                    pcall(function() sg:Destroy() end)
+                end)
 
-    upd()
+                local hideBtn = Instance.new("TextButton")
+                hideBtn.Size = UDim2.new(0, 24, 0, 24)
+                hideBtn.Position = UDim2.new(1, -58, 0, 8)
+                hideBtn.BackgroundColor3 = Color3.fromRGB(40, 50, 76)
+                hideBtn.BorderSizePixel = 0
+                hideBtn.Font = Enum.Font.GothamBold
+                hideBtn.TextSize = 13
+                hideBtn.TextColor3 = Color3.new(1, 1, 1)
+                hideBtn.Text = "—"
+                hideBtn.Parent = header
+                Instance.new("UICorner", hideBtn).CornerRadius = UDim.new(1, 0)
+                hideBtn.MouseButton1Click:Connect(function()
+                    panel.Visible = false
+                    fab.Visible = true
+                end)
+
+                -- 大开始按钮
+                local startBtn = Instance.new("TextButton")
+                startBtn.Size = UDim2.new(1, -28, 0, 52)
+                startBtn.Position = UDim2.new(0, 14, 0, 52)
+                startBtn.BackgroundColor3 = Color3.fromRGB(46, 160, 120)
+                startBtn.BorderSizePixel = 0
+                startBtn.Font = Enum.Font.GothamBlack
+                startBtn.TextSize = 16
+                startBtn.TextColor3 = Color3.new(1, 1, 1)
+                startBtn.Text = "开始连点"
+                startBtn.Parent = panel
+                Instance.new("UICorner", startBtn).CornerRadius = UDim.new(0, 12)
+
+                -- 小按钮生成
+                local function mkBtn(text, x, y, w, h, cb, color)
+                    local b = Instance.new("TextButton")
+                    b.Size = UDim2.new(0, w, 0, h)
+                    b.Position = UDim2.new(0, x, 0, y)
+                    b.BackgroundColor3 = color or Color3.fromRGB(30, 36, 52)
+                    b.BorderSizePixel = 0
+                    b.Font = Enum.Font.GothamBold
+                    b.TextSize = 12
+                    b.TextColor3 = Color3.new(1, 1, 1)
+                    b.Text = text
+                    b.Parent = panel
+                    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 10)
+                    b.MouseButton1Click:Connect(function() pcall(cb, b) end)
+                    return b
+                end
+
+                local pickBtn = mkBtn("取点", 14, 116, 136, 36, nil)
+                local methodBtn = mkBtn("方式 VirtualUser", 158, 116, 128, 36, nil)
+
+                local minusBtn = mkBtn("−", 14, 160, 44, 36, nil)
+                local plusBtn = mkBtn("＋", 244, 160, 42, 36, nil)
+                local intLabel = Instance.new("TextLabel")
+                intLabel.Size = UDim2.new(0, 178, 0, 36)
+                intLabel.Position = UDim2.new(0, 62, 0, 160)
+                intLabel.BackgroundColor3 = Color3.fromRGB(20, 24, 36)
+                intLabel.BorderSizePixel = 0
+                intLabel.Font = Enum.Font.Code
+                intLabel.TextSize = 13
+                intLabel.TextColor3 = Color3.fromRGB(190, 220, 255)
+                intLabel.Text = "间隔 0.25 秒"
+                intLabel.Parent = panel
+                Instance.new("UICorner", intLabel).CornerRadius = UDim.new(0, 10)
+
+                local testBtn = mkBtn("测一次", 14, 206, 136, 36, nil)
+                local resetBtn = mkBtn("计数清零", 158, 206, 128, 36, nil)
+
+                local info = Instance.new("TextLabel")
+                info.Size = UDim2.new(1, -28, 0, 78)
+                info.Position = UDim2.new(0, 14, 0, 250)
+                info.BackgroundTransparency = 1
+                info.Font = Enum.Font.Code
+                info.TextSize = 11
+                info.TextYAlignment = Enum.TextYAlignment.Top
+                info.TextXAlignment = Enum.TextXAlignment.Left
+                info.TextColor3 = Color3.fromRGB(160, 170, 195)
+                info.Text = "坐标：未取点"
+                info.Parent = panel
+
+                local function updateInfo()
+                    pcall(function()
+                        intLabel.Text = ("间隔 %.2f 秒"):format(CS.interval)
+                        methodBtn.Text = "方式 " .. METHODS[CS.method]
+                        local st = CS.stat
+                        info.Text = ("坐标：%s | 已点击：%d\n计数：VU %d · VIM %d · m1 %d · signal %d · conn %d · prompt %d")
+                            :format(CS.have and ("%d, %d"):format(CS.x, CS.y) or "未取点", CS.clicks,
+                                st[1], st[2], st[3], st[4], st[5], st[6])
+                    end)
+                end
+
+                -- 取点
+                pickBtn.MouseButton1Click:Connect(function()
+                    CS.picking = true
+                    pickBtn.Text = "点屏幕…"
+                end)
+
+                UIS.InputBegan:Connect(function(input)
+                    if not CS.picking then return end
+                    local t = input.UserInputType
+                    if t == Enum.UserInputType.Touch or t == Enum.UserInputType.MouseButton1 then
+                        local p = input.Position
+                        CS.x, CS.y, CS.have = math.floor(p.X), math.floor(p.Y), true
+                        CS.picking = false
+                        pickBtn.Text = "取点"
+                        updateInfo()
+                    end
+                end)
+
+                startBtn.MouseButton1Click:Connect(function()
+                    if not CS.have then
+                        info.Text = "先点「取点」，再在屏幕上点一下要点击的位置"
+                        return
+                    end
+                    CS.on = not CS.on
+                    startBtn.Text = CS.on and "停止连点" or "开始连点"
+                    startBtn.BackgroundColor3 = CS.on and Color3.fromRGB(190, 60, 70) or Color3.fromRGB(46, 160, 120)
+                    updateInfo()
+                end)
+
+                methodBtn.MouseButton1Click:Connect(function()
+                    CS.method = CS.method % #METHODS + 1
+                    updateInfo()
+                end)
+
+                local steps = { 0.05, 0.1, 0.25, 0.5, 1, 2 }
+                minusBtn.MouseButton1Click:Connect(function()
+                    for i = #steps, 1, -1 do
+                        if steps[i] < CS.interval - 0.001 then CS.interval = steps[i] break end
+                    end
+                    updateInfo()
+                end)
+                plusBtn.MouseButton1Click:Connect(function()
+                    for i = 1, #steps do
+                        if steps[i] > CS.interval + 0.001 then CS.interval = steps[i] break end
+                    end
+                    updateInfo()
+                end)
+
+                testBtn.MouseButton1Click:Connect(function()
+                    if not CS.have then
+                        info.Text = "先取点"
+                        return
+                    end
+                    clickOnce()
+                    updateInfo()
+                end)
+
+                resetBtn.MouseButton1Click:Connect(function()
+                    CS.clicks = 0
+                    CS.stat = { 0, 0, 0, 0, 0, 0 }
+                    updateInfo()
+                end)
+
+                -- 拖动（标题栏拖面板，圆钮也能拖）
+                local function bindDrag(handle, target)
+                    local dragStart, startPos, moved = nil, nil, false
+                    handle.InputBegan:Connect(function(i)
+                        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+                            moved = false
+                            dragStart, startPos = i.Position, target.Position
+                        end
+                    end)
+                    UIS.InputChanged:Connect(function(i)
+                        if not dragStart then return end
+                        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement then
+                            local d = i.Position - dragStart
+                            if math.abs(d.X) > 8 or math.abs(d.Y) > 8 then moved = true end
+                            if moved then
+                                target.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+                            end
+                        end
+                    end)
+                    UIS.InputEnded:Connect(function() dragStart = nil end)
+                    return function() return moved end
+                end
+
+                bindDrag(header, panel)
+                bindDrag(hTitle, panel)
+
+                local fabMoved = bindDrag(fab, fab)
+                fab.MouseButton1Click:Connect(function()
+                    if fabMoved() then return end
+                    panel.Visible = true
+                    fab.Visible = false
+                end)
+
+                -- 主循环
+                task.spawn(function()
+                    local nextAt = os.clock()
+                    while true do
+                        if CS.on and CS.have and not CS.picking then
+                            clickOnce()
+                            nextAt = nextAt + CS.interval
+                            local wait = nextAt - os.clock()
+                            if wait < 0.005 then nextAt = os.clock(); wait = 0.005 end
+                            task.wait(wait)
+                        else
+                            nextAt = os.clock()
+                            task.wait(0.1)
+                        end
+                        if not sg.Parent then break end
+                    end
+                end)
+
+                task.spawn(function()
+                    while true do
+                        updateInfo()
+                        task.wait(0.3)
+                        if not sg.Parent then break end
+                    end
+                end)
+
+                updateInfo()
+                print("[连点器] 独立版已加载（屏幕右侧「连点」圆钮）")
+            end)
+            pcall(function()
+                clkStat:SetTitle(ok
+                    and "点击器：已开启 · 点屏幕右侧「连点」圆钮打开面板"
+                    or ("点击器启动失败：" .. tostring(err)))
+            end)
+        end,
+    })
+
 
 end)
 
