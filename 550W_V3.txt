@@ -3850,6 +3850,180 @@ end })
 
 local bin = Tab:Section({ Title = "人物设置" })
 
+-- ===== 自动跳跃（循环连跳）=====
+local ajGui, ajBtn, ajDot, ajStroke = nil, nil, nil, nil
+local ajShown, ajPin = false, false
+
+local function ajPaint()
+    if not (ajBtn and ajBtn.Parent) then return end
+    if lock.autoJump then
+        ajBtn.BackgroundColor3 = Color3.fromRGB(200, 140, 40)
+        ajBtn.Text = "跳ON"
+        if ajDot then ajDot.BackgroundColor3 = Color3.fromRGB(255, 230, 160) end
+        if ajStroke then ajStroke.Transparency = 0.1 end
+    else
+        ajBtn.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
+        ajBtn.Text = "跳跃"
+        if ajDot then ajDot.BackgroundColor3 = Color3.fromRGB(90, 90, 100) end
+        if ajStroke then ajStroke.Transparency = 0.35 end
+    end
+end
+
+local function ajBuild()
+    if ajGui then return end
+    ajGui = Instance.new("ScreenGui")
+    ajGui.Name = "XY_AutoJumpBtn"
+    ajGui.IgnoreGuiInset = true
+    ajGui.ResetOnSpawn = false
+    ajGui.DisplayOrder = 86
+    local ok, g = pcall(function() return gethui and gethui() end)
+    ajGui.Parent = (ok and g) or LocalPlayer:WaitForChild("PlayerGui")
+
+    local b = Instance.new("TextButton")
+    b.Name = "AutoJumpButton"
+    b.Size = UDim2.new(0, 76, 0, 76)
+    b.Position = UDim2.new(1, -92, 0, 120)
+    b.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
+    b.BackgroundTransparency = 0.05
+    b.BorderSizePixel = 0
+    b.Font = Enum.Font.GothamBlack
+    b.TextSize = 15
+    b.TextColor3 = Color3.new(1, 1, 1)
+    b.Text = "跳跃"
+    b.AutoButtonColor = false
+    b.Active = true
+    b.Selectable = false
+    b.Parent = ajGui
+    Instance.new("UICorner", b).CornerRadius = UDim.new(1, 0)
+
+    local st = Instance.new("UIStroke")
+    st.Thickness = 2
+    st.Color = Color3.fromRGB(255, 190, 90)
+    st.Transparency = 0.35
+    st.Parent = b
+
+    local dot = Instance.new("Frame")
+    dot.Size = UDim2.new(0, 12, 0, 12)
+    dot.Position = UDim2.new(0.5, -6, 0, 10)
+    dot.BackgroundColor3 = Color3.fromRGB(90, 90, 100)
+    dot.BorderSizePixel = 0
+    dot.Parent = b
+    Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
+
+    ajBtn, ajDot, ajStroke = b, dot, st
+
+    local dragStart, startPos, moved = nil, nil, false
+    b.InputBegan:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+            moved = false
+            if ajPin then return end
+            dragStart, startPos = i.Position, b.Position
+        end
+    end)
+    UISvc.InputChanged:Connect(function(i)
+        if ajPin or not dragStart then return end
+        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement then
+            local d = i.Position - dragStart
+            if math.abs(d.X) > 8 or math.abs(d.Y) > 8 then moved = true end
+            if moved then
+                b.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+            end
+        end
+    end)
+    UISvc.InputEnded:Connect(function() dragStart = nil end)
+
+    b.MouseButton1Up:Connect(function()
+        if moved then return end
+        lock.autoJump = not lock.autoJump
+        ajPaint()
+    end)
+
+    ajPaint()
+end
+
+bin:Toggle({ Title = "自动跳跃（循环连跳）", Value = false, Callback = function(state)
+    lock.autoJump = state
+    ajPaint()
+end })
+
+bin:Toggle({ Title = "显示「跳跃」悬浮按钮", Value = false, Callback = function(state)
+    ajShown = state
+    if state then
+        ajBuild()
+        if ajGui then ajGui.Enabled = true end
+        ajPaint()
+    elseif ajGui then
+        ajGui.Enabled = false
+        lock.autoJump = false
+        ajPaint()
+    end
+end })
+
+bin:Toggle({ Title = "固定「跳跃」按钮位置", Value = false, Callback = function(state)
+    ajPin = state
+end })
+
+task.spawn(function()
+    while true do
+        if ajShown then pcall(ajPaint) end
+        task.wait(0.3)
+    end
+end)
+
+-- 自动跳跃主循环：落地即跳（Jump 属性 + 状态机 + 空格键三路）
+local VIMaj = game:GetService("VirtualInputManager")
+local ajNextKey = 0
+
+RunSv.RenderStepped:Connect(function()
+    if not lock.autoJump then return end
+    local ch = LocalPlayer.Character
+    local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+    if not hum or hum.Health <= 0 then return end
+    if hum.FloorMaterial == Enum.Material.Air then return end   -- 在空中不重复触发
+
+    pcall(function() hum.Jump = true end)
+    pcall(function() hum:ChangeState(Enum.HumanoidStateType.Jumping) end)
+
+    -- 模拟空格键（部分游戏自定义移动/拦截了 Humanoid 跳跃）
+    local now = os.clock()
+    if now - ajNextKey > 0.12 then
+        ajNextKey = now
+        pcall(function()
+            VIMaj:SendKeyEvent(Enum.KeyCode.Space, true, false)
+        end)
+        task.delay(0.05, function()
+            pcall(function() VIMaj:SendKeyEvent(Enum.KeyCode.Space, false, false) end)
+        end)
+    end
+end)
+
+local ajStat = bin:Paragraph({ Title = "自动跳跃：关" })
+
+task.spawn(function()
+    while true do
+        pcall(function()
+            local ch = LocalPlayer.Character
+            local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+            local grounded = hum and (hum.FloorMaterial ~= Enum.Material.Air)
+            ajStat:SetTitle(("自动跳跃：%s | 落地 %s | Jump %s | 状态 %s"):format(
+                lock.autoJump and "开" or "关",
+                hum and (grounded and "是" or "否") or "-",
+                hum and tostring(hum.Jump) or "-",
+                hum and tostring(hum:GetState()) or "-"))
+        end)
+        task.wait(0.3)
+    end
+end)
+
+bin:Button({ Title = "跳一下（测试）", Callback = function()
+    local ch = LocalPlayer.Character
+    local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+    if not hum then return end
+    pcall(function() hum.Jump = true end)
+    pcall(function() hum:ChangeState(Enum.HumanoidStateType.Jumping) end)
+end })
+
+
 bin:Toggle({ Title = "穿墙", Flag = "noclip", Value = false, Callback = function(state)
 --[[ 原版每次打开都 Stepped:Connect 一条新连接，旧的既不断开也还在跑；
      而且每帧遍历整个 Workspace 去找自己角色。这里只连一次，只走自己角色。 ]]
