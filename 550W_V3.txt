@@ -7,6 +7,44 @@ local RunSv = game:GetService("RunService")
 local UISvc = game:GetService("UserInputService")
 local LocalPlayer = Players.LocalPlayer
 
+-- ===== 统一悬浮按钮样式：66×66 蓝底白字 + 小灯 =====
+local function XY_FabStyle(b, stroke, dot)
+    if not b then return end
+    b.Size = UDim2.new(0, 66, 0, 66)
+    b.BackgroundColor3 = Color3.fromRGB(34, 78, 150)
+    b.BackgroundTransparency = 0.35
+    b.Font = Enum.Font.GothamBlack
+    b.TextSize = 16
+    if stroke then
+        stroke.Thickness = 2.5
+        stroke.Color = Color3.fromRGB(150, 220, 255)
+        stroke.Transparency = 0.15
+        pcall(function() stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border end)
+    end
+    if dot then
+        dot.Size = UDim2.new(0, 10, 0, 10)
+        dot.Position = UDim2.new(0.5, -5, 0, 6)
+        dot.BackgroundColor3 = Color3.fromRGB(120, 140, 170)
+    end
+end
+
+-- 外圈动态色：只让描边 + 小灯色相循环，按钮底色保持不变
+local function XY_FabRing(stroke, dot, isOn)
+    if not stroke then return end
+    task.spawn(function()
+        local h = 0
+        while stroke.Parent do
+            local ok, on = pcall(isOn)
+            if ok and on then
+                h = (h + 0.024) % 1
+                stroke.Color = Color3.fromHSV(h, 0.45, 1)
+                if dot then dot.BackgroundColor3 = Color3.fromHSV(h, 0.15, 1) end
+            end
+            task.wait(0.06)
+        end
+    end)
+end
+
 -- 阶段日志：UI 出不来时，至少能在 F9 控制台 / 屏幕通知看到卡在哪一步
 local STAGE = 0
 local function step(msg)
@@ -392,7 +430,7 @@ function Veh.toggle()
         Veh.on = true
         Veh.cur = 0
         Veh.status = "启动中"
-        if VehBtn then VehBtn.BackgroundColor3 = Color3.fromRGB(70, 150, 70) VehBtn.Text = "车 ON" end
+        if Veh.paintBtn then pcall(Veh.paintBtn) end
     end
 end
 
@@ -408,38 +446,43 @@ function Veh.showButton(on)
             local ok = pcall(function() VehGui.Parent = gethui and gethui() or CoreGui end)
             if not ok or not VehGui.Parent then VehGui.Parent = LocalPlayer.PlayerGui end
 
-            -- ===== 悬浮按钮（新样式：大圆角 + 描边 + 长按/点击）=====
+            -- ===== 悬浮按钮 =====
             local b = Instance.new("TextButton")
             b.Name = "VehButton"
-            b.Size = UDim2.new(0, 76, 0, 76)              -- 做大，命中面积更足
+            b.Size = UDim2.new(0, 66, 0, 66)
             b.Position = UDim2.new(1, -92, 0, 120)
-            b.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
-            b.BackgroundTransparency = 0.05
+            b.BackgroundColor3 = Color3.fromRGB(34, 78, 150)
+            b.BackgroundTransparency = 0.35
             b.BorderSizePixel = 0
             b.Font = Enum.Font.GothamBlack
-            b.TextSize = 15
+            b.TextSize = 16
             b.TextColor3 = Color3.new(1, 1, 1)
             b.Text = "加速"
-            b.AutoButtonColor = false                      -- 自己控制颜色，避免按下闪一下像没反应
+            b.AutoButtonColor = false
             b.Active = true
             b.Selectable = false
             b.Parent = VehGui
             Instance.new("UICorner", b).CornerRadius = UDim.new(1, 0)
 
             local stroke = Instance.new("UIStroke")
-            stroke.Thickness = 2
-            stroke.Color = Color3.fromRGB(120, 220, 140)
-            stroke.Transparency = 0.25
+            stroke.Thickness = 2.5
+            stroke.Color = Color3.fromRGB(150, 220, 255)
+            stroke.Transparency = 0.15
+            stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
             stroke.Parent = b
 
-            -- 中间那个小灯
+            -- 顶部小灯（10px）
             local dot = Instance.new("Frame")
-            dot.Size = UDim2.new(0, 12, 0, 12)
-            dot.Position = UDim2.new(0.5, -6, 0, 10)
-            dot.BackgroundColor3 = Color3.fromRGB(90, 90, 100)
+            dot.Size = UDim2.new(0, 10, 0, 10)
+            dot.Position = UDim2.new(0.5, -5, 0, 6)
+            dot.BackgroundColor3 = Color3.fromRGB(120, 140, 170)
             dot.BorderSizePixel = 0
             dot.Parent = b
             Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
+
+            local vehScale = Instance.new("UIScale")
+            vehScale.Scale = 1
+            vehScale.Parent = b
 
             VehBtn = b
             Veh.dot = dot
@@ -468,10 +511,11 @@ function Veh.showButton(on)
             b.MouseButton1Down:Connect(function() pcall(pressStart) end)
             b.MouseButton1Up:Connect(function() pcall(pressEnd) end)
 
-            -- 拖动（固定模式下不拖）
+            -- 按下缩放反馈
             b.InputBegan:Connect(function(i)
-                if Veh.pin then return end
                 if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+                    pcall(function() vehScale.Scale = 0.9 end)
+                    if Veh.pin then return end
                     dragStart = i.Position
                     startPos = b.Position
                 end
@@ -489,24 +533,44 @@ function Veh.showButton(on)
             end)
             UISvc.InputEnded:Connect(function()
                 dragStart = nil
+                pcall(function() vehScale.Scale = 1 end)
             end)
 
-            -- 颜色/灯光联动
+            -- 颜色/灯光联动（关闭=固定蓝；开启由下面的动态色循环负责）
             Veh.paintBtn = function()
                 if not (b and b.Parent) then return end
-                if Veh.on then
-                    b.BackgroundColor3 = Color3.fromRGB(46, 160, 74)
-                    b.Text = "加速中"
-                    if dot then dot.BackgroundColor3 = Color3.fromRGB(180, 255, 190) end
-                    if stroke then stroke.Color = Color3.fromRGB(200, 255, 210) stroke.Transparency = 0.1 end
-                else
-                    b.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
-                    b.Text = "加速"
-                    if dot then dot.BackgroundColor3 = Color3.fromRGB(90, 90, 100) end
-                    if stroke then stroke.Color = Color3.fromRGB(120, 220, 140) stroke.Transparency = 0.35 end
+                b.Text = "加速"
+                if not Veh.on then
+                    b.BackgroundColor3 = Color3.fromRGB(34, 78, 150)
+                    if dot then dot.BackgroundColor3 = Color3.fromRGB(120, 140, 170) end
+                    if stroke then
+                        stroke.Color = Color3.fromRGB(150, 220, 255)
+                        stroke.Transparency = 0.15
+                    end
                 end
             end
             Veh.paintBtn()
+
+            -- 动态颜色：加速中时色相循环
+            local vehHue = 0
+            task.spawn(function()
+                while b.Parent do
+                    if Veh.on then
+                        vehHue = (vehHue + 0.024) % 1
+                        local h = vehHue
+                        -- 外圈渐变：只改描边 + 小灯，底色保持深蓝
+                        if dot then dot.BackgroundColor3 = Color3.fromHSV(h, 0.15, 1) end
+                        if stroke then
+                            stroke.Color = Color3.fromHSV(h, 0.45, 1)
+                            stroke.Transparency = 0.1
+                        end
+                        if b.BackgroundColor3 ~= Color3.fromRGB(34, 78, 150) then
+                            b.BackgroundColor3 = Color3.fromRGB(34, 78, 150)
+                        end
+                    end
+                    task.wait(0.06)
+                end
+            end)
         end
         VehGui.Enabled = true
         if VehGui.Parent == nil then
@@ -2113,16 +2177,11 @@ end
 
 local function amPaintBtn()
     if not (amBtn and amBtn.Parent) then return end
-    if AM.on then
-        amBtn.BackgroundColor3 = Color3.fromRGB(46, 130, 190)
-        amBtn.Text = "自瞄中"
-        if amDot then amDot.BackgroundColor3 = Color3.fromRGB(180, 220, 255) end
-        if amStroke then amStroke.Transparency = 0.1 end
-    else
-        amBtn.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
-        amBtn.Text = "自瞄"
-        if amDot then amDot.BackgroundColor3 = Color3.fromRGB(90, 90, 100) end
-        if amStroke then amStroke.Transparency = 0.35 end
+    amBtn.Text = "自瞄"
+    if not AM.on then
+        amBtn.BackgroundColor3 = Color3.fromRGB(34, 78, 150)
+        if amDot then amDot.BackgroundColor3 = Color3.fromRGB(120, 140, 170) end
+        if amStroke then amStroke.Color = Color3.fromRGB(150, 220, 255) amStroke.Transparency = 0.15 end
     end
 end
 
@@ -2141,7 +2200,7 @@ local function amBuildBtn()
     b.Size = UDim2.new(0, 76, 0, 76)
     b.Position = UDim2.new(1, -92, 0, 120)
     b.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
-    b.BackgroundTransparency = 0.05
+    b.BackgroundTransparency = 0.35
     b.BorderSizePixel = 0
     b.Font = Enum.Font.GothamBlack
     b.TextSize = 15
@@ -2167,7 +2226,9 @@ local function amBuildBtn()
     dot.Parent = b
     Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
 
+    XY_FabStyle(b, st, dot)
     amBtn, amDot, amStroke = b, dot, st
+    XY_FabRing(st, dot, function() return AM.on end)
 
     local downAt, dragStart, startPos, moved = 0, nil, nil, false
 
@@ -3113,21 +3174,16 @@ local function kaPaint()
     end)
 end
 
--- 悬浮按钮（与车辆加速同款：76×76 圆形 + 描边 + 顶部小灯）
+-- 悬浮按钮：圆形 + 描边 + 顶部小灯
 local kaGui, kaBtn, kaDot, kaStroke
 
 local function kaBtnPaint()
     if not (kaBtn and kaBtn.Parent) then return end
-    if KA.on then
-        kaBtn.BackgroundColor3 = Color3.fromRGB(190, 60, 76)
-        kaBtn.Text = "清血中"
-        if kaDot then kaDot.BackgroundColor3 = Color3.fromRGB(255, 200, 200) end
-        if kaStroke then kaStroke.Transparency = 0.1 end
-    else
-        kaBtn.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
-        kaBtn.Text = "清血"
-        if kaDot then kaDot.BackgroundColor3 = Color3.fromRGB(90, 90, 100) end
-        if kaStroke then kaStroke.Transparency = 0.35 end
+    kaBtn.Text = "清血"
+    if not KA.on then
+        kaBtn.BackgroundColor3 = Color3.fromRGB(34, 78, 150)
+        if kaDot then kaDot.BackgroundColor3 = Color3.fromRGB(120, 140, 170) end
+        if kaStroke then kaStroke.Color = Color3.fromRGB(150, 220, 255) kaStroke.Transparency = 0.15 end
     end
 end
 
@@ -3153,7 +3209,7 @@ local function kaBuildBtn()
     b.Size = UDim2.new(0, 76, 0, 76)
     b.Position = UDim2.new(1, -92, 0, 120)
     b.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
-    b.BackgroundTransparency = 0.05
+    b.BackgroundTransparency = 0.35
     b.BorderSizePixel = 0
     b.Font = Enum.Font.GothamBlack
     b.TextSize = 15
@@ -3179,7 +3235,9 @@ local function kaBuildBtn()
     dot.Parent = b
     Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
 
+    XY_FabStyle(b, st, dot)
     kaBtn, kaDot, kaStroke = b, dot, st
+    XY_FabRing(st, dot, function() return KA.on end)
 
     local dragStart, startPos, moved = nil, nil, false
     b.InputBegan:Connect(function(i)
@@ -3284,6 +3342,129 @@ task.spawn(function()
 end)
 
 
+-- ================= 自动放技能（SMV：AnimeGame.Action Cast） =================
+local skSec = Tab:Section({ Title = "『自动放技能』" })
+local skStat = skSec:Paragraph({ Title = "自动放技能：关闭" })
+
+local SK = {
+    on = false,
+    interval = 0.35,
+    slot = 0,
+    inputId = 10000,
+    ok = 0,
+    fail = 0,
+    status = "空闲",
+    targetName = "无",
+    targetDist = 0,
+}
+
+local function skRemote()
+    local ag = game:GetService("ReplicatedStorage"):FindFirstChild("AnimeGame")
+    return ag and ag:FindFirstChild("Action")
+end
+
+local function skTarget()
+    local ch = LocalPlayer.Character
+    local root = ch and ch:FindFirstChild("HumanoidRootPart")
+    if not root then return nil end
+    local best, bestD, bestName = nil, 500, nil
+    for _, holderName in ipairs({ "LocalHorde", "Npcs" }) do
+        local holder = workspace:FindFirstChild(holderName)
+        if holder then
+            for _, d in ipairs(holder:GetDescendants()) do
+                if d:IsA("Model") then
+                    local hum = d:FindFirstChildOfClass("Humanoid")
+                    local p = d:FindFirstChild("HumanoidRootPart") or d:FindFirstChild("Head") or d.PrimaryPart
+                    if hum and p and hum.Health > 0 then
+                        local dist = (p.Position - root.Position).Magnitude
+                        if dist < bestD then best, bestD, bestName = p, dist, d.Name end
+                    end
+                end
+            end
+        end
+    end
+    return best, bestD, bestName
+end
+
+local function skPaint()
+    pcall(function()
+        skStat:SetTitle(("自动放技能：%s | 间隔 %.2fs | Slot %d | 已放 %d（失 %d）\n目标：%s | 距离 %.0f | %s"):format(
+            SK.on and "开启" or "关闭", SK.interval, SK.slot, SK.ok, SK.fail,
+            SK.targetName, SK.targetDist, SK.status))
+    end)
+end
+
+local function skSend()
+    local remote = skRemote()
+    if not remote then SK.status = "找不到 AnimeGame.Action" return false end
+    local aim, dist, name = skTarget()
+    if not aim then
+        SK.status = "范围内没有敌人"
+        SK.targetName, SK.targetDist = "无", 0
+        return false
+    end
+    SK.targetName, SK.targetDist = name or "?", dist or 0
+    SK.inputId = SK.inputId + 1
+    local okSend, err = pcall(function()
+        remote:FireServer("Cast", {
+            Uptilt = false,
+            Slot = SK.slot,
+            InputId = SK.inputId,
+            JumpHeld = false,
+            Aim = aim.Position,
+        })
+    end)
+    if okSend then
+        SK.ok = SK.ok + 1
+        SK.status = "已发送 Cast"
+    else
+        SK.fail = SK.fail + 1
+        SK.status = "发送失败: " .. tostring(err)
+    end
+    return okSend
+end
+
+skSec:Toggle({ Title = "自动放技能（Cast 最近敌人）", Value = false, Callback = function(st)
+    SK.on = st
+    skPaint()
+end })
+
+skSec:Input({ Title = "施放间隔（秒，默认 0.35）", Placeholder = "0.35", Value = "", Callback = function(v)
+    local n = tonumber(v)
+    if n and n >= 0.05 then SK.interval = n end
+    skPaint()
+end })
+
+skSec:Input({ Title = "技能槽 Slot（默认 0）", Placeholder = "0", Value = "", Callback = function(v)
+    local n = tonumber(v)
+    if n and n >= 0 then SK.slot = math.floor(n) end
+    skPaint()
+end })
+
+skSec:Input({ Title = "起始 InputId（默认 10000，自增）", Placeholder = "10000", Value = "", Callback = function(v)
+    local n = tonumber(v)
+    if n and n > 0 then SK.inputId = math.floor(n) end
+    skPaint()
+end })
+
+skSec:Button({ Title = "立即放一次", Callback = function()
+    pcall(skSend)
+    skPaint()
+end })
+
+task.spawn(function()
+    while true do
+        if SK.on then
+            pcall(skSend)
+            skPaint()
+            task.wait(SK.interval)
+        else
+            task.wait(0.3)
+        end
+    end
+end)
+
+
 
 
     
@@ -3335,6 +3516,7 @@ end)
 -- 更多游戏脚本：下拉/输入筛选，选中后内容显示在下面
 -- =========================================================
 local MORE_GAMES = {
+        "百万反派生存（Survive a Million Villains）",
         "Dead Rails",
         "犯罪模拟器",
         "100波之后",
@@ -3721,22 +3903,17 @@ force:Toggle({
     Callback = function(state) lock.tpCam = state end,
 })
 
--- ===== 相机方向行走：悬浮按钮（与车辆加速同款样式）=====
+-- ===== 相机方向行走：悬浮按钮 =====
 local tpcBtnGui, tpcBtn, tpcDot, tpcStroke = nil, nil, nil, nil
 local tpcBtnShown, tpcBtnPin = false, false
 
 local function tpcPaint()
     if not (tpcBtn and tpcBtn.Parent) then return end
-    if lock.tpCam then
-        tpcBtn.BackgroundColor3 = Color3.fromRGB(46, 150, 120)
-        tpcBtn.Text = "相机走"
-        if tpcDot then tpcDot.BackgroundColor3 = Color3.fromRGB(170, 255, 225) end
-        if tpcStroke then tpcStroke.Transparency = 0.1 end
-    else
-        tpcBtn.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
-        tpcBtn.Text = "相机走"
-        if tpcDot then tpcDot.BackgroundColor3 = Color3.fromRGB(90, 90, 100) end
-        if tpcStroke then tpcStroke.Transparency = 0.35 end
+    tpcBtn.Text = "相机走"
+    if not lock.tpCam then
+        tpcBtn.BackgroundColor3 = Color3.fromRGB(34, 78, 150)
+        if tpcDot then tpcDot.BackgroundColor3 = Color3.fromRGB(120, 140, 170) end
+        if tpcStroke then tpcStroke.Color = Color3.fromRGB(150, 220, 255) tpcStroke.Transparency = 0.15 end
     end
 end
 
@@ -3755,7 +3932,7 @@ local function tpcBuild()
     b.Size = UDim2.new(0, 76, 0, 76)
     b.Position = UDim2.new(1, -92, 0, 120)
     b.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
-    b.BackgroundTransparency = 0.05
+    b.BackgroundTransparency = 0.35
     b.BorderSizePixel = 0
     b.Font = Enum.Font.GothamBlack
     b.TextSize = 14
@@ -3781,7 +3958,9 @@ local function tpcBuild()
     dot.Parent = b
     Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
 
+    XY_FabStyle(b, st, dot)
     tpcBtn, tpcDot, tpcStroke = b, dot, st
+    XY_FabRing(st, dot, function() return lock.tpCam end)
 
     local dragStart, startPos, moved = nil, nil, false
     b.InputBegan:Connect(function(i)
@@ -3856,16 +4035,11 @@ local ajShown, ajPin = false, false
 
 local function ajPaint()
     if not (ajBtn and ajBtn.Parent) then return end
-    if lock.autoJump then
-        ajBtn.BackgroundColor3 = Color3.fromRGB(200, 140, 40)
-        ajBtn.Text = "跳ON"
-        if ajDot then ajDot.BackgroundColor3 = Color3.fromRGB(255, 230, 160) end
-        if ajStroke then ajStroke.Transparency = 0.1 end
-    else
-        ajBtn.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
-        ajBtn.Text = "跳跃"
-        if ajDot then ajDot.BackgroundColor3 = Color3.fromRGB(90, 90, 100) end
-        if ajStroke then ajStroke.Transparency = 0.35 end
+    ajBtn.Text = "跳跃"
+    if not lock.autoJump then
+        ajBtn.BackgroundColor3 = Color3.fromRGB(34, 78, 150)
+        if ajDot then ajDot.BackgroundColor3 = Color3.fromRGB(120, 140, 170) end
+        if ajStroke then ajStroke.Color = Color3.fromRGB(150, 220, 255) ajStroke.Transparency = 0.15 end
     end
 end
 
@@ -3884,7 +4058,7 @@ local function ajBuild()
     b.Size = UDim2.new(0, 76, 0, 76)
     b.Position = UDim2.new(1, -92, 0, 120)
     b.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
-    b.BackgroundTransparency = 0.05
+    b.BackgroundTransparency = 0.35
     b.BorderSizePixel = 0
     b.Font = Enum.Font.GothamBlack
     b.TextSize = 15
@@ -3910,7 +4084,9 @@ local function ajBuild()
     dot.Parent = b
     Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
 
+    XY_FabStyle(b, st, dot)
     ajBtn, ajDot, ajStroke = b, dot, st
+    XY_FabRing(st, dot, function() return lock.autoJump end)
 
     local dragStart, startPos, moved = nil, nil, false
     b.InputBegan:Connect(function(i)
@@ -4308,7 +4484,7 @@ end })
 
 ixSec:Button({ Title = "立即触发一次（自动模式参数）", Callback = function() pcall(ixTrigger, ixRange, "自动即时互动") end })
 
--- ===== 即时互动悬浮按钮（自动 / 手动，样式与车辆加速一致）=====
+-- ===== 即时互动悬浮按钮（自动 / 手动）=====
 local ixBtnGui = nil
 local ixAutoBtn, ixManualBtn = nil, nil
 local ixAutoDot, ixManualDot = nil, nil
@@ -4327,7 +4503,7 @@ local function ixGuiEnsure()
     return ixBtnGui
 end
 
--- 与车辆加速按钮同样的样式：76×76 圆形 + 描边 + 顶部小灯
+-- 悬浮按钮：圆形 + 描边 + 顶部小灯
 local function ixMakeBtn(name, text, y, strokeColor)
     local gui = ixGuiEnsure()
     local b = Instance.new("TextButton")
@@ -4335,7 +4511,7 @@ local function ixMakeBtn(name, text, y, strokeColor)
     b.Size = UDim2.new(0, 76, 0, 76)
     b.Position = UDim2.new(1, -92, 0, y)
     b.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
-    b.BackgroundTransparency = 0.05
+    b.BackgroundTransparency = 0.35
     b.BorderSizePixel = 0
     b.Font = Enum.Font.GothamBlack
     b.TextSize = 15
@@ -4361,19 +4537,16 @@ local function ixMakeBtn(name, text, y, strokeColor)
     dot.Parent = b
     Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
 
+    XY_FabStyle(b, st, dot)
     return b, dot, st
 end
 
 local function ixPaintButtons()
     if ixAutoBtn and ixAutoBtn.Parent then
-        if ixOn then
-            ixAutoBtn.BackgroundColor3 = Color3.fromRGB(46, 160, 74)
-            ixAutoBtn.Text = "互动中"
-            if ixAutoDot then ixAutoDot.BackgroundColor3 = Color3.fromRGB(180, 255, 190) end
-        else
-            ixAutoBtn.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
-            ixAutoBtn.Text = "自动"
-            if ixAutoDot then ixAutoDot.BackgroundColor3 = Color3.fromRGB(90, 90, 100) end
+        ixAutoBtn.Text = "自动"
+        if not ixOn then
+            ixAutoBtn.BackgroundColor3 = Color3.fromRGB(34, 78, 150)
+            if ixAutoDot then ixAutoDot.BackgroundColor3 = Color3.fromRGB(120, 140, 170) end
         end
     end
 end
@@ -4418,6 +4591,10 @@ end
 local function ixBuildAuto()
     if ixAutoBtn then return end
     ixAutoBtn, ixAutoDot = ixMakeBtn("IxAuto", "自动", 120, Color3.fromRGB(120, 220, 140))
+    do
+        local st = ixAutoBtn:FindFirstChildOfClass("UIStroke")
+        XY_FabRing(st, ixAutoDot, function() return ixOn end)
+    end
     local wasMoved = ixBindDrag(ixAutoBtn, function() return ixAutoPin end)
 
     ixAutoBtn.MouseButton1Down:Connect(function() end)
@@ -4441,7 +4618,7 @@ local function ixBuildManual()
         if ixManualDot then
             ixManualDot.BackgroundColor3 = Color3.fromRGB(255, 230, 160)
             task.delay(0.2, function()
-                if ixManualDot then ixManualDot.BackgroundColor3 = Color3.fromRGB(90, 90, 100) end
+                if ixManualDot then ixManualDot.BackgroundColor3 = Color3.fromRGB(120, 140, 170) end
             end)
         end
     end)
@@ -5324,7 +5501,7 @@ vLbl()
                 fab.Size = UDim2.new(0, 60, 0, 60)
                 fab.Position = UDim2.new(1, -76, 0, 200)
                 fab.BackgroundColor3 = Color3.fromRGB(110, 80, 220)
-                fab.BackgroundTransparency = 0.05
+                fab.BackgroundTransparency = 0.35
                 fab.BorderSizePixel = 0
                 fab.Font = Enum.Font.GothamBlack
                 fab.TextSize = 14
@@ -5838,22 +6015,17 @@ LazyTab("传送", '73117402515775', function(Tab)
         pcall(function() ctStat:SetTitle("已生成，装备后点地面即可传送") end)
     end })
 
-    -- ===== 瞬移悬浮按钮（样式与车辆加速一致：76×76 + 描边 + 顶部小灯）=====
+    -- ===== 瞬移悬浮按钮 =====
     local tpGui, tpBtn, tpDot, tpStroke, tpShowing = nil, nil, nil, nil, false
     local tpPin = false
 
     local function paintTpBtn()
         if not (tpBtn and tpBtn.Parent) then return end
-        if clickMode then
-            tpBtn.BackgroundColor3 = Color3.fromRGB(40, 130, 190)
-            tpBtn.Text = "瞬移中"
-            if tpDot then tpDot.BackgroundColor3 = Color3.fromRGB(180, 225, 255) end
-            if tpStroke then tpStroke.Transparency = 0.1 end
-        else
-            tpBtn.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
-            tpBtn.Text = "瞬移"
-            if tpDot then tpDot.BackgroundColor3 = Color3.fromRGB(90, 90, 100) end
-            if tpStroke then tpStroke.Transparency = 0.35 end
+        tpBtn.Text = "瞬移"
+        if not clickMode then
+            tpBtn.BackgroundColor3 = Color3.fromRGB(34, 78, 150)
+            if tpDot then tpDot.BackgroundColor3 = Color3.fromRGB(120, 140, 170) end
+            if tpStroke then tpStroke.Color = Color3.fromRGB(150, 220, 255) tpStroke.Transparency = 0.15 end
         end
     end
 
@@ -5874,7 +6046,7 @@ LazyTab("传送", '73117402515775', function(Tab)
                 b.Size = UDim2.new(0, 76, 0, 76)
                 b.Position = UDim2.new(1, -92, 0, 120)
                 b.BackgroundColor3 = Color3.fromRGB(52, 56, 64)
-                b.BackgroundTransparency = 0.05
+                b.BackgroundTransparency = 0.35
                 b.BorderSizePixel = 0
                 b.Font = Enum.Font.GothamBlack
                 b.TextSize = 15
@@ -5900,7 +6072,9 @@ LazyTab("传送", '73117402515775', function(Tab)
                 dot.Parent = b
                 Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
 
+                XY_FabStyle(b, st, dot)
                 tpBtn, tpDot, tpStroke = b, dot, st
+                XY_FabRing(st, dot, function() return clickMode end)
 
                 -- 拖动 + 轻点（与其它悬浮按钮同一套逻辑）
                 local dragStart, startPos, moved = nil, nil, false
@@ -6679,6 +6853,788 @@ tool:Button({ Title = "紫色手电筒买东西时使用", Callback = function()
 end })
 
 end)
+
+GameBuilders["百万反派生存（Survive a Million Villains）"] = function(Tab)
+
+local a = Tab:Section({ Title = "Survive a Million Villains（百万反派生存）" })
+
+a:Button({ Title = "自动放技能（新 UI 悬浮窗）", Callback = function()
+    pcall(function()
+        --[[
+            Survive a Million Villains —— 自动放技能（新 UI · 独立版）
+            ------------------------------------------------------------
+            依据抓包：
+              ReplicatedStorage.AnimeGame.Action ("Cast", {Uptilt, Slot, InputId, JumpHeld, Aim})
+              ReplicatedStorage.AnimeGame.Action ("Dodge", {Token, Clip, Dir})
+            用法：执行后屏幕出现圆形「技」按钮，点开面板。
+        ]]
+
+        local Players = game:GetService("Players")
+        local RS = game:GetService("ReplicatedStorage")
+        local UIS = game:GetService("UserInputService")
+        local LP = Players.LocalPlayer
+
+        -- 清理旧界面
+        do
+            local hosts = {}
+            local ok, g = pcall(function() return gethui and gethui() end)
+            if ok and g then hosts[#hosts + 1] = g end
+            ok, g = pcall(function() return game:GetService("CoreGui") end)
+            if ok and g then hosts[#hosts + 1] = g end
+            local pg = LP:FindFirstChild("PlayerGui")
+            if pg then hosts[#hosts + 1] = pg end
+            for _, host in ipairs(hosts) do
+                for _, obj in ipairs(host:GetChildren()) do
+                    if obj:IsA("ScreenGui") and obj.Name == "SMV_CastUI" then
+                        pcall(function() obj:Destroy() end)
+                    end
+                end
+            end
+        end
+
+        local S = {
+            on = false,
+            interval = 0.35,
+            slot = 0,
+            inputId = 10000,
+            dodge = false,
+            holdMode = false,      -- 长按触发（按住放技能，松手停）
+            pin = false,           -- 固定按钮位置（防误拖）
+            holding = false,
+            ok = 0,
+            fail = 0,
+            dodgeCount = 0,
+            status = "空闲",
+            targetName = "无",
+            targetDist = 0,
+            targetHp = 0,
+        }
+
+        local function guiParent()
+            local ok, g = pcall(function() return gethui and gethui() end)
+            if ok and g then return g end
+            ok, g = pcall(function() return game:GetService("CoreGui") end)
+            if ok and g then return g end
+            return LP:WaitForChild("PlayerGui")
+        end
+
+        -- ===== 游戏接口 =====
+        local function actionRemote()
+            local ag = RS:FindFirstChild("AnimeGame")
+            return ag and ag:FindFirstChild("Action")
+        end
+
+        local function findTarget()
+            local ch = LP.Character
+            local root = ch and ch:FindFirstChild("HumanoidRootPart")
+            if not root then return nil end
+            local best, bestD, bestName, bestHp = nil, 500, nil, 0
+            for _, holderName in ipairs({ "LocalHorde", "Npcs" }) do
+                local holder = workspace:FindFirstChild(holderName)
+                if holder then
+                    for _, d in ipairs(holder:GetDescendants()) do
+                        if d:IsA("Model") then
+                            local hum = d:FindFirstChildOfClass("Humanoid")
+                            local p = d:FindFirstChild("HumanoidRootPart") or d:FindFirstChild("Head") or d.PrimaryPart
+                            if hum and p and hum.Health > 0 then
+                                local dist = (p.Position - root.Position).Magnitude
+                                if dist < bestD then
+                                    best, bestD, bestName, bestHp = p, dist, d.Name, hum.Health
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+            return best, bestD, bestName, bestHp
+        end
+
+        local function castOnce()
+            local remote = actionRemote()
+            if not remote then S.status = "找不到 AnimeGame.Action" return false end
+            local aim, dist, name, hp = findTarget()
+            if not aim then
+                S.status = "附近没有敌人"
+                S.targetName, S.targetDist, S.targetHp = "无", 0, 0
+                return false
+            end
+            S.targetName, S.targetDist, S.targetHp = name or "?", dist or 0, hp or 0
+            S.inputId = S.inputId + 1
+            local okSend, err = pcall(function()
+                remote:FireServer("Cast", {
+                    Uptilt = false,
+                    Slot = S.slot,
+                    InputId = S.inputId,
+                    JumpHeld = false,
+                    Aim = aim.Position,
+                })
+            end)
+            if okSend then
+                S.ok = S.ok + 1
+                S.status = "已发送 Cast"
+            else
+                S.fail = S.fail + 1
+                S.status = "发送失败: " .. tostring(err)
+            end
+            return okSend
+        end
+
+        local function dodgeOnce()
+            local remote = actionRemote()
+            if not remote then return end
+            local ch = LP.Character
+            local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+            local dir = hum and hum.MoveDirection or Vector3.zero
+            if dir.Magnitude < 0.1 then
+                local cam = workspace.CurrentCamera
+                local look = cam and cam.CFrame.LookVector or Vector3.new(0, 0, -1)
+                dir = Vector3.new(look.X, 0, look.Z)
+                if dir.Magnitude < 0.1 then dir = Vector3.new(1, 0, 0) end
+            end
+            dir = dir.Unit
+            pcall(function()
+                remote:FireServer("Dodge", {
+                    Token = S.dodgeCount + 1,
+                    Clip = "V3DashForward",
+                    Dir = dir,
+                })
+            end)
+            S.dodgeCount = S.dodgeCount + 1
+        end
+
+        -- ===== 新 UI =====
+        local sg = Instance.new("ScreenGui")
+        sg.Name = "SMV_CastUI"
+        sg.IgnoreGuiInset = true
+        sg.ResetOnSpawn = false
+        sg.DisplayOrder = 86
+        pcall(function() sg.Parent = guiParent() end)
+        if not sg.Parent then sg.Parent = LP:WaitForChild("PlayerGui") end
+
+        -- 悬浮圆钮（实色底 + 描边 + 顶部小灯 + 按下缩放；不用渐变，保证文字清晰）
+        local fab = Instance.new("TextButton")
+        fab.Size = UDim2.new(0, 66, 0, 66)
+        fab.Position = UDim2.new(1, -82, 0, 140)
+        fab.BackgroundColor3 = Color3.fromRGB(34, 78, 150)
+        fab.BackgroundTransparency = 0.35
+        fab.BorderSizePixel = 0
+        fab.Font = Enum.Font.GothamBlack
+        fab.TextSize = 16
+        fab.TextColor3 = Color3.new(1, 1, 1)
+        fab.Text = "技能"
+        fab.AutoButtonColor = false
+        fab.Active = true
+        fab.Parent = sg
+        Instance.new("UICorner", fab).CornerRadius = UDim.new(1, 0)
+
+        local fabStroke = Instance.new("UIStroke")
+        fabStroke.Thickness = 2.5
+        fabStroke.Color = Color3.fromRGB(150, 220, 255)
+        fabStroke.Transparency = 0.15
+        fabStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+        fabStroke.Parent = fab
+
+        -- 顶部小灯：关=灰，开=亮绿
+        local fabDot = Instance.new("Frame")
+        fabDot.Size = UDim2.new(0, 10, 0, 10)
+        fabDot.Position = UDim2.new(0.5, -5, 0, 6)
+        fabDot.BackgroundColor3 = Color3.fromRGB(120, 140, 170)
+        fabDot.BorderSizePixel = 0
+        fabDot.Parent = fab
+        Instance.new("UICorner", fabDot).CornerRadius = UDim.new(1, 0)
+
+        local fabScale = Instance.new("UIScale")
+        fabScale.Scale = 1
+        fabScale.Parent = fab
+
+        local fabHue = 0
+
+        local function paintFab()
+            if not (fab and fab.Parent) then return end
+            if S.on then
+                -- 开启时：外圈渐变（只改描边 + 小灯，底色保持深蓝）
+                local h = fabHue % 1
+                fab.BackgroundColor3 = Color3.fromRGB(34, 78, 150)
+                fabStroke.Color = Color3.fromHSV(h, 0.45, 1)
+                fabDot.BackgroundColor3 = Color3.fromHSV(h, 0.15, 1)
+            else
+                fab.BackgroundColor3 = Color3.fromRGB(34, 78, 150)
+                fabStroke.Color = Color3.fromRGB(150, 220, 255)
+                fabDot.BackgroundColor3 = Color3.fromRGB(120, 140, 170)
+            end
+        end
+
+        -- 面板
+        local panel = Instance.new("Frame")
+        panel.Size = UDim2.new(0, 300, 0, 386)
+        panel.Position = UDim2.new(0.5, -150, 0.5, -170)
+        panel.BackgroundColor3 = Color3.fromRGB(12, 16, 26)
+        panel.BackgroundTransparency = 0.03
+        panel.BorderSizePixel = 0
+        panel.Visible = false
+        panel.Active = true
+        panel.Parent = sg
+        Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 16)
+        local pStroke = Instance.new("UIStroke")
+        pStroke.Thickness = 1.5
+        pStroke.Color = Color3.fromRGB(90, 170, 255)
+        pStroke.Transparency = 0.4
+        pStroke.Parent = panel
+
+        -- 顶部条
+        local header = Instance.new("Frame")
+        header.Size = UDim2.new(1, 0, 0, 40)
+        header.BackgroundColor3 = Color3.fromRGB(20, 32, 56)
+        header.BackgroundTransparency = 0.08
+        header.BorderSizePixel = 0
+        header.Active = true
+        header.Parent = panel
+        Instance.new("UICorner", header).CornerRadius = UDim.new(0, 16)
+
+        local hTitle = Instance.new("TextLabel")
+        hTitle.Size = UDim2.new(1, -80, 1, 0)
+        hTitle.Position = UDim2.new(0, 14, 0, 0)
+        hTitle.BackgroundTransparency = 1
+        hTitle.Font = Enum.Font.GothamBlack
+        hTitle.TextSize = 14
+        hTitle.TextColor3 = Color3.fromRGB(200, 230, 255)
+        hTitle.TextXAlignment = Enum.TextXAlignment.Left
+        hTitle.Text = "自动放技能"
+        hTitle.Parent = header
+
+        local closeBtn = Instance.new("TextButton")
+        closeBtn.Size = UDim2.new(0, 24, 0, 24)
+        closeBtn.Position = UDim2.new(1, -30, 0, 8)
+        closeBtn.BackgroundColor3 = Color3.fromRGB(110, 45, 55)
+        closeBtn.BorderSizePixel = 0
+        closeBtn.Font = Enum.Font.GothamBold
+        closeBtn.TextSize = 13
+        closeBtn.TextColor3 = Color3.new(1, 1, 1)
+        closeBtn.Text = "×"
+        closeBtn.Parent = header
+        Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(1, 0)
+        closeBtn.MouseButton1Click:Connect(function() pcall(function() sg:Destroy() end) end)
+
+        local hideBtn = Instance.new("TextButton")
+        hideBtn.Size = UDim2.new(0, 24, 0, 24)
+        hideBtn.Position = UDim2.new(1, -58, 0, 8)
+        hideBtn.BackgroundColor3 = Color3.fromRGB(40, 56, 86)
+        hideBtn.BorderSizePixel = 0
+        hideBtn.Font = Enum.Font.GothamBold
+        hideBtn.TextSize = 13
+        hideBtn.TextColor3 = Color3.new(1, 1, 1)
+        hideBtn.Text = "—"
+        hideBtn.Parent = header
+        Instance.new("UICorner", hideBtn).CornerRadius = UDim.new(1, 0)
+        hideBtn.MouseButton1Click:Connect(function()
+            panel.Visible = false
+            fab.Visible = true
+        end)
+
+        -- 目标信息
+        local tgtLabel = Instance.new("TextLabel")
+        tgtLabel.Size = UDim2.new(1, -28, 0, 34)
+        tgtLabel.Position = UDim2.new(0, 14, 0, 46)
+        tgtLabel.BackgroundTransparency = 1
+        tgtLabel.Font = Enum.Font.Code
+        tgtLabel.TextSize = 12
+        tgtLabel.TextXAlignment = Enum.TextXAlignment.Left
+        tgtLabel.TextColor3 = Color3.fromRGB(150, 200, 255)
+        tgtLabel.Text = "目标：无 | 距离 - | 血量 -"
+        tgtLabel.Parent = panel
+
+        -- 大开关（渐变底放在子层，文字在按钮上层，确保文字看得见）
+        local bigBtn = Instance.new("TextButton")
+        bigBtn.Size = UDim2.new(1, -28, 0, 50)
+        bigBtn.Position = UDim2.new(0, 14, 0, 86)
+        bigBtn.BackgroundTransparency = 1
+        bigBtn.BorderSizePixel = 0
+        bigBtn.Font = Enum.Font.GothamBlack
+        bigBtn.TextSize = 16
+        bigBtn.TextColor3 = Color3.new(1, 1, 1)
+        bigBtn.Text = "自动施放：关"
+        bigBtn.ZIndex = 2
+        bigBtn.Parent = panel
+
+        local bigBg = Instance.new("Frame")
+        bigBg.Size = UDim2.new(1, 0, 1, 0)
+        bigBg.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+        bigBg.BorderSizePixel = 0
+        bigBg.ZIndex = 1
+        bigBg.Parent = bigBtn
+        Instance.new("UICorner", bigBg).CornerRadius = UDim.new(0, 12)
+
+        local bigGrad = Instance.new("UIGradient")
+        bigGrad.Rotation = 90
+        bigGrad.Parent = bigBg
+
+        local function setBig(on)
+            if on then
+                bigBtn.Text = "自动施放：开"
+                bigGrad.Color = ColorSequence.new({
+                    ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 96, 112)),
+                    ColorSequenceKeypoint.new(1, Color3.fromRGB(186, 40, 84)),
+                })
+            else
+                bigBtn.Text = "自动施放：关"
+                bigGrad.Color = ColorSequence.new({
+                    ColorSequenceKeypoint.new(0, Color3.fromRGB(46, 108, 186)),
+                    ColorSequenceKeypoint.new(1, Color3.fromRGB(30, 62, 118)),
+                })
+            end
+        end
+        setBig(false)
+        bigBtn.MouseButton1Down:Connect(function()
+            S.on = not S.on
+            setBig(S.on)
+            if S.on then pcall(castOnce) end
+        end)
+
+        -- 输入框
+        local function mkInput(x, y, w, placeholder, onDone)
+            local box = Instance.new("TextBox")
+            box.Size = UDim2.new(0, w, 0, 32)
+            box.Position = UDim2.new(0, x, 0, y)
+            box.BackgroundColor3 = Color3.fromRGB(24, 30, 46)
+            box.BorderSizePixel = 0
+            box.Font = Enum.Font.Gotham
+            box.TextSize = 11
+            box.TextColor3 = Color3.new(1, 1, 1)
+            box.PlaceholderText = placeholder
+            box.PlaceholderColor3 = Color3.fromRGB(130, 150, 180)
+            box.Text = ""
+            box.ClearTextOnFocus = false
+            box.Parent = panel
+            Instance.new("UICorner", box).CornerRadius = UDim.new(0, 8)
+            box.FocusLost:Connect(function() pcall(onDone, box.Text) end)
+            return box
+        end
+
+        mkInput(14, 146, 132, "间隔 0.35", function(v)
+            local n = tonumber(v)
+            if n and n >= 0.05 then S.interval = n end
+        end)
+
+        mkInput(154, 146, 132, "Slot 0", function(v)
+            local n = tonumber(v)
+            if n and n >= 0 then S.slot = math.floor(n) end
+        end)
+
+        -- 小按钮
+        local function mkBtn(text, x, y, w, h, cb, color)
+            local b = Instance.new("TextButton")
+            b.Size = UDim2.new(0, w, 0, h)
+            b.Position = UDim2.new(0, x, 0, y)
+            b.BackgroundColor3 = color or Color3.fromRGB(26, 34, 52)
+            b.BorderSizePixel = 0
+            b.Font = Enum.Font.GothamBold
+            b.TextSize = 12
+            b.TextColor3 = Color3.new(1, 1, 1)
+            b.Text = text
+            b.Parent = panel
+            Instance.new("UICorner", b).CornerRadius = UDim.new(0, 9)
+            b.MouseButton1Click:Connect(function() pcall(cb, b) end)
+            return b
+        end
+
+        mkInput(14, 184, 132, "InputId 10000", function(v)
+            local n = tonumber(v)
+            if n and n > 0 then S.inputId = math.floor(n) end
+        end)
+
+        local dodgeBtn = mkBtn("自动闪避 关", 154, 184, 132, 32, function(b)
+            S.dodge = not S.dodge
+            b.Text = S.dodge and "自动闪避 开" or "自动闪避 关"
+            b.BackgroundColor3 = S.dodge and Color3.fromRGB(40, 110, 90) or Color3.fromRGB(26, 34, 52)
+        end)
+
+        mkBtn("打一发", 14, 222, 132, 32, function()
+            pcall(castOnce)
+        end)
+
+        mkBtn("复位统计", 154, 222, 132, 32, function()
+            S.ok, S.fail, S.dodgeCount = 0, 0, 0
+        end)
+
+        local holdBtn = mkBtn("长按触发 关", 14, 260, 132, 32, function(b)
+            S.holdMode = not S.holdMode
+            b.Text = S.holdMode and "长按触发 开" or "长按触发 关"
+            b.BackgroundColor3 = S.holdMode and Color3.fromRGB(40, 110, 90) or Color3.fromRGB(26, 34, 52)
+        end)
+
+        local pinBtn = mkBtn("固定按钮 关", 154, 260, 132, 32, function(b)
+            S.pin = not S.pin
+            b.Text = S.pin and "固定按钮 开" or "固定按钮 关"
+            b.BackgroundColor3 = S.pin and Color3.fromRGB(110, 90, 40) or Color3.fromRGB(26, 34, 52)
+        end)
+
+        local info = Instance.new("TextLabel")
+        info.Size = UDim2.new(1, -28, 0, 76)
+        info.Position = UDim2.new(0, 14, 0, 298)
+        info.BackgroundTransparency = 1
+        info.Font = Enum.Font.Code
+        info.TextSize = 11
+        info.TextYAlignment = Enum.TextYAlignment.Top
+        info.TextXAlignment = Enum.TextXAlignment.Left
+        info.TextColor3 = Color3.fromRGB(150, 165, 190)
+        info.Text = ""
+        info.Parent = panel
+
+        local function paint()
+            pcall(function()
+                tgtLabel.Text = ("目标：%s | 距离 %.0f | 血量 %d"):format(
+                    S.targetName, S.targetDist, math.floor(S.targetHp))
+                info.Text = ("已放：%d | 失败：%d | 闪避：%d | InputId：%d\n状态：%s"):format(
+                    S.ok, S.fail, S.dodgeCount, S.inputId, S.status)
+            end)
+            pcall(paintFab)
+        end
+
+        -- 拖动
+        local function bindDrag(handle, target)
+            local dragStart, startPos, moved = nil, nil, false
+            handle.InputBegan:Connect(function(i)
+                if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+                    moved = false
+                    dragStart, startPos = i.Position, target.Position
+                end
+            end)
+            UIS.InputChanged:Connect(function(i)
+                if not dragStart then return end
+                if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement then
+                    local d = i.Position - dragStart
+                    if math.abs(d.X) > 8 or math.abs(d.Y) > 8 then moved = true end
+                    if moved then
+                        target.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+                    end
+                end
+            end)
+            UIS.InputEnded:Connect(function() dragStart = nil end)
+            return function() return moved end
+        end
+
+        bindDrag(header, panel)
+        bindDrag(hTitle, panel)
+
+        -- 悬浮圆钮：短按打开面板；长按触发模式下按住就放技能、松手停；pin 时不能拖
+        local fabDown, fabMoved, fabDownPos, fabStartPos = false, false, nil, nil
+
+        fab.InputBegan:Connect(function(i)
+            if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+                fabDown, fabMoved = true, false
+                fabDownPos, fabStartPos = i.Position, fab.Position
+                pcall(function() fabScale.Scale = 0.9 end)
+                if S.holdMode then
+                    task.delay(0.15, function()
+                        if fabDown and not fabMoved then
+                            S.holding = true
+                            S.on = true
+                            setBig(true)
+                            pcall(castOnce)
+                        end
+                    end)
+                end
+            end
+        end)
+        UIS.InputChanged:Connect(function(i)
+            if not fabDown or S.pin then return end
+            if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement then
+                local d = i.Position - fabDownPos
+                if math.abs(d.X) > 8 or math.abs(d.Y) > 8 then fabMoved = true end
+                if fabMoved then
+                    fab.Position = UDim2.new(fabStartPos.X.Scale, fabStartPos.X.Offset + d.X, fabStartPos.Y.Scale, fabStartPos.Y.Offset + d.Y)
+                end
+            end
+        end)
+        UIS.InputEnded:Connect(function(i)
+            if not fabDown then return end
+            if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+                fabDown = false
+                pcall(function() fabScale.Scale = 1 end)
+                if S.holding then
+                    S.holding = false
+                    S.on = false
+                    setBig(false)
+                elseif not fabMoved then
+                    panel.Visible = true
+                    fab.Visible = false
+                end
+            end
+        end)
+
+        -- ===== 循环 =====
+        task.spawn(function()
+            while true do
+                if not sg.Parent then break end
+                if S.on then
+                    pcall(castOnce)
+                    task.wait(S.interval)
+                else
+                    task.wait(0.2)
+                end
+                paint()
+            end
+        end)
+
+        task.spawn(function()
+            local nextDodge = os.clock() + 1
+            while true do
+                if not sg.Parent then break end
+                if S.dodge and os.clock() >= nextDodge then
+                    pcall(dodgeOnce)
+                    nextDodge = os.clock() + 0.8
+                    paint()
+                end
+                task.wait(0.1)
+            end
+        end)
+
+        task.spawn(function()
+            while true do
+                if not sg.Parent then break end
+                if S.on then fabHue = (fabHue + 0.024) % 1 end
+                pcall(paintFab)
+                task.wait(0.06)
+            end
+        end)
+
+        paint()
+        print("[SMV] 自动放技能 UI 已加载（屏幕右侧「技能」圆钮）")
+    end)
+end })
+
+a:Button({ Title = "侦察脚本（hook 远程 / dump 结构）", Callback = function()
+    pcall(function()
+        --[[
+            Survive a Million Villains (10776595516) —— 侦察脚本
+            ------------------------------------------------------------
+            写专用脚本前先摸清游戏接口：
+              1. 记录 FireServer / InvokeServer 调用（放技能、开波次时会产生日志）
+              2. dump ReplicatedStorage.AnimeGame / Inputs / Battlegrounds Catalogue Data
+              3. dump workspace.LocalHorde 里敌人的结构（Humanoid？属性？）
+              4. dump PlayerGui.AnimeInterface 里的按钮
+
+            用法：
+              · 执行本脚本 → 屏幕出现小面板
+              · 进对局，放一次技能 / 开一波
+              · 点「复制日志」→ 把剪贴板内容发我
+        ]]
+
+        local Players = game:GetService("Players")
+        local RS = game:GetService("ReplicatedStorage")
+        local UIS = game:GetService("UserInputService")
+        local LP = Players.LocalPlayer
+
+        local LOG, seen, logOn = {}, {}, true
+        local MAX = 400
+
+        local function describe(v, depth)
+            depth = depth or 0
+            local t = typeof(v)
+            if t == "table" then
+                if depth >= 2 then return "{...}" end
+                local parts, n = {}, 0
+                for k, x in pairs(v) do
+                    n = n + 1
+                    if n > 12 then parts[#parts + 1] = "…" break end
+                    parts[#parts + 1] = tostring(k) .. "=" .. describe(x, depth + 1)
+                end
+                return "{" .. table.concat(parts, ",") .. "}"
+            elseif t == "string" then
+                return '"' .. v:sub(1, 80) .. '"'
+            elseif t == "number" then
+                return tostring(v)
+            elseif t == "Instance" then
+                local ok, fn = pcall(function() return v:GetFullName() end)
+                return ok and fn or tostring(v)
+            end
+            return tostring(v)
+        end
+
+        local function addLog(s)
+            LOG[#LOG + 1] = s
+            if #LOG > MAX then table.remove(LOG, 1) end
+            print("[SMV侦察] " .. s)
+        end
+
+        local function onCall(method, self, ...)
+            if not logOn then return end
+            if method ~= "FireServer" and method ~= "InvokeServer" then return end
+            local args = { ... }
+            local name = self
+            local ok, fn = pcall(function() return self:GetFullName() end)
+            if ok then name = fn end
+            local desc = ""
+            for i = 1, math.min(#args, 4) do
+                desc = desc .. (i > 1 and ", " or "") .. describe(args[i])
+            end
+            local line = method .. " " .. tostring(name) .. " (" .. desc .. ")"
+            if seen[line] then
+                seen[line] = seen[line] + 1
+            else
+                seen[line] = 1
+                addLog(line)
+            end
+        end
+
+        -- hook __namecall（两种执行器写法都兜一下）
+        local hookOK = false
+        if getrawmetatable and getnamecallmethod and newcclosure then
+            local ok = pcall(function()
+                local mt = getrawmetatable(game)
+                local old = mt.__namecall
+                if setreadonly then pcall(setreadonly, mt, false) end
+                mt.__namecall = newcclosure(function(self, ...)
+                    pcall(onCall, getnamecallmethod(), self, ...)
+                    return old(self, ...)
+                end)
+                if setreadonly then pcall(setreadonly, mt, true) end
+                return true
+            end)
+            hookOK = ok
+        end
+        if not hookOK and hookmetamethod and getnamecallmethod then
+            hookOK = pcall(function()
+                local old
+                old = hookmetamethod(game, "__namecall", function(self, ...)
+                    pcall(onCall, getnamecallmethod(), self, ...)
+                    return old(self, ...)
+                end)
+            end)
+        end
+
+        -- ===== 结构 dump =====
+        local function dumpTree(root, maxDepth, label)
+            if not root then return "-- " .. label .. " 不存在" end
+            local out = { "== " .. label .. " ==" }
+            local function walk(inst, depth)
+                if depth > (maxDepth or 3) then return end
+                for _, c in ipairs(inst:GetChildren()) do
+                    if #out > 260 then return end
+                    out[#out + 1] = string.rep("  ", depth) .. c.ClassName .. " | " .. c.Name
+                    walk(c, depth + 1)
+                end
+            end
+            walk(root, 0)
+            return table.concat(out, "\n")
+        end
+
+        local function dumpProps(m)
+            local out = { "== " .. m:GetFullName() .. " ==" }
+            for _, c in ipairs(m:GetChildren()) do
+                out[#out + 1] = "  " .. c.ClassName .. " | " .. c.Name
+                if #out > 80 then break end
+            end
+            local ok, attrs = pcall(function() return m:GetAttributes() end)
+            if ok and attrs then
+                for k, v in pairs(attrs) do
+                    out[#out + 1] = "  attr " .. tostring(k) .. " = " .. tostring(v)
+                end
+            end
+            return table.concat(out, "\n")
+        end
+
+        local function copyText(txt, tag)
+            pcall(function() setclipboard(txt) end)
+            print(txt)
+            pcall(function() info.Text = "已复制：" .. tag end)
+        end
+
+        -- ===== 小面板 =====
+        local sg = Instance.new("ScreenGui")
+        sg.Name = "SMV_Probe"
+        sg.IgnoreGuiInset = true
+        sg.ResetOnSpawn = false
+        sg.DisplayOrder = 90
+        local ok, g = pcall(function() return gethui and gethui() end)
+        sg.Parent = (ok and g) or LP:WaitForChild("PlayerGui")
+
+        local frame = Instance.new("Frame")
+        frame.Size = UDim2.new(0, 230, 0, 246)
+        frame.Position = UDim2.new(0, 10, 0, 60)
+        frame.BackgroundColor3 = Color3.fromRGB(18, 20, 28)
+        frame.BackgroundTransparency = 0.05
+        frame.BorderSizePixel = 0
+        frame.Active = true
+        frame.Parent = sg
+        Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 10)
+
+        local title = Instance.new("TextLabel")
+        title.Size = UDim2.new(1, -20, 0, 24)
+        title.Position = UDim2.new(0, 10, 0, 3)
+        title.BackgroundTransparency = 1
+        title.Font = Enum.Font.GothamBold
+        title.TextSize = 12
+        title.TextColor3 = Color3.fromRGB(160, 220, 255)
+        title.TextXAlignment = Enum.TextXAlignment.Left
+        title.Text = "SMV 侦察（hook=" .. (hookOK and "OK" or "失败") .. "）"
+        title.Parent = frame
+
+        local function mkBtn(text, y, cb)
+            local b = Instance.new("TextButton")
+            b.Size = UDim2.new(1, -20, 0, 30)
+            b.Position = UDim2.new(0, 10, 0, y)
+            b.BackgroundColor3 = Color3.fromRGB(40, 46, 62)
+            b.BorderSizePixel = 0
+            b.Font = Enum.Font.GothamBold
+            b.TextSize = 11
+            b.TextColor3 = Color3.new(1, 1, 1)
+            b.Text = text
+            b.Parent = frame
+            Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
+            b.MouseButton1Click:Connect(function() pcall(cb, b) end)
+            return b
+        end
+
+        mkBtn("复制远程日志（" .. #LOG .. "）", 30, function(b)
+            copyText(table.concat(LOG, "\n"), "远程日志")
+            b.Text = "复制远程日志（" .. #LOG .. "）"
+        end)
+
+        mkBtn("清空日志 / 开关记录", 64, function(b)
+            LOG, seen = {}, {}
+            logOn = not logOn
+            b.Text = logOn and "记录中（点我暂停）" or "已暂停（点我开始）"
+        end)
+
+        mkBtn("dump AnimeGame", 98, function()
+            copyText(dumpTree(RS:FindFirstChild("AnimeGame"), 3, "ReplicatedStorage.AnimeGame"), "AnimeGame")
+        end)
+
+        mkBtn("dump Inputs / Catalogue", 132, function()
+            copyText(dumpTree(RS:FindFirstChild("Inputs"), 3, "ReplicatedStorage.Inputs")
+                .. "\n" .. dumpTree(RS:FindFirstChild("Battlegrounds Catalogue Data"), 2, "Catalogue"), "Inputs")
+        end)
+
+        mkBtn("dump LocalHorde 第一个敌人", 166, function()
+            local h = workspace:FindFirstChild("LocalHorde")
+            if not h then copyText("没有 LocalHorde", "LocalHorde") return end
+            local m
+            for _, d in ipairs(h:GetDescendants()) do
+                if d:IsA("Model") and d:FindFirstChildOfClass("Humanoid") then m = d break end
+            end
+            if not m then copyText("LocalHorde 里没有带 Humanoid 的 Model", "LocalHorde") return end
+            copyText(dumpProps(m), "LocalHorde 敌人")
+        end)
+
+        local info = Instance.new("TextLabel")
+        info.Size = UDim2.new(1, -20, 0, 36)
+        info.Position = UDim2.new(0, 10, 0, 202)
+        info.BackgroundTransparency = 1
+        info.Font = Enum.Font.Code
+        info.TextSize = 10
+        info.TextXAlignment = Enum.TextXAlignment.Left
+        info.TextColor3 = Color3.fromRGB(160, 170, 190)
+        info.Text = "进对局放一次技能，再点复制远程日志"
+        info.Parent = frame
+
+        print("[SMV侦察] 已加载，hook=" .. tostring(hookOK))
+    end)
+end })
+
+a:Paragraph({ Title = "清血 / 显示 / 自动瞄准在左侧「自瞄」页；技能接口 = AnimeGame.Action Cast" })
+
+end
 
 GameBuilders["Dead Rails"] = function(Tab)
 
