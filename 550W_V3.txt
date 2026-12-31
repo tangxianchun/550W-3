@@ -145,6 +145,301 @@ local MainWindow = WindUI:CreateWindow({
     },
 })
 
+-- ===== 主题：暗红 + 金 =====
+do
+    local MY_THEME = {
+        Name = "暗红金",
+        Accent = Color3.fromHex("#f5c518"),
+        Dialog = Color3.fromHex("#2a1622"),
+        Outline = Color3.fromHex("#d0402e"),
+        Text = Color3.fromHex("#f4ece4"),
+        Placeholder = Color3.fromHex("#8a7a85"),
+        Background = Color3.fromHex("#160a12"),
+        Button = Color3.fromHex("#7d2a33"),
+        Icon = Color3.fromHex("#f0c000"),
+        Toggle = Color3.fromHex("#f0c000"),
+        Slider = Color3.fromHex("#f0c000"),
+        Checkbox = Color3.fromHex("#f0c000"),
+        PanelBackground = Color3.fromHex("#1b0c16"),
+        PanelBackgroundTransparency = 0.9,
+        SliderIcon = Color3.fromHex("#c7a55b"),
+        Primary = Color3.fromHex("#f0c000"),
+        LabelBackground = Color3.fromHex("#000000"),
+        LabelBackgroundTransparency = 0.83,
+        ElementBackground = Color3.fromHex("#2c1a24"),
+        ElementBackgroundTransparency = 0,
+    }
+
+    pcall(function()
+        if WindUI.AddTheme then WindUI:AddTheme(MY_THEME) end
+        local t = WindUI.GetThemes and WindUI:GetThemes() or WindUI.Themes
+        if t then t["暗红金"] = MY_THEME end
+    end)
+    pcall(function() WindUI:SetTheme("暗红金") end)
+end
+
+-- ===== 动态彩虹主题（亮度降低 + 渐变动画 + 半透明）=====
+local RainbowTheme = { on = false, t = 0, rot = 0 }
+local BorderFX = nil
+
+do
+    local HUE_SPEED = 0.03     -- 每次刷新色相偏移
+    local ROT_SPEED = 6        -- 每次刷新渐变角度
+    local TICK = 0.2           -- 刷新间隔
+    local VAL = 0.78           -- 亮度（1=最亮）
+    local SAT = 0.78           -- 饱和度
+    local ALPHA = 0.28         -- 渐变透明度（0=不透明，1=全透）
+
+    local function grad(stops, rot, alpha)
+        local ck, tk = {}, {}
+        local n = #stops
+        for i, h in ipairs(stops) do
+            local time = (n == 1) and 0 or (i - 1) / (n - 1)
+            local hh = (h + RainbowTheme.t) % 1
+            ck[i] = ColorSequenceKeypoint.new(time, Color3.fromHSV(hh, SAT, VAL))
+            tk[i] = NumberSequenceKeypoint.new(time, alpha or ALPHA)
+        end
+        return {
+            Color = ColorSequence.new(ck),
+            Transparency = NumberSequence.new(tk),
+            Rotation = (rot + RainbowTheme.rot) % 360,
+        }
+    end
+
+    -- 纯色 + 透明度（里面透明用）
+    local function flat(c, a)
+        return {
+            Color = ColorSequence.new(c),
+            Transparency = NumberSequence.new(a),
+            Rotation = 0,
+        }
+    end
+
+    local function buildTheme()
+        local theme = {
+            Name = "Rainbow",
+            -- 边框：彩虹渐变（不透明）
+            Outline = grad({ 0.00, 0.50 }, 0, 0),
+            Accent = grad({ 0.00, 0.25, 0.50, 0.75 }, 45, 0),
+            Icon = Color3.fromHex("#ffffff"),
+            -- 里面：暗色 + 半透明，不染彩虹
+            Background = flat(Color3.fromRGB(12, 12, 16), 0.55),
+            Dialog = flat(Color3.fromRGB(20, 20, 26), 0.55),
+            Button = flat(Color3.fromRGB(46, 46, 58), 0.45),
+            ElementBackground = flat(Color3.fromRGB(32, 32, 40), 0.5),
+            ElementBackgroundTransparency = 0,
+            PanelBackground = Color3.fromRGB(0, 0, 0),
+            PanelBackgroundTransparency = 0.9,
+            -- 文字：纯白不透明
+            Text = Color3.fromHex("#ffffff"),
+            Placeholder = Color3.fromHex("#d0d0d0"),
+            Toggle = Color3.fromHex("#49c36a"),
+            Slider = Color3.fromHex("#3d8fe0"),
+            Checkbox = Color3.fromHex("#3d8fe0"),
+            Primary = Color3.fromHex("#3d8fe0"),
+            LabelBackground = Color3.fromRGB(0, 0, 0),
+            LabelBackgroundTransparency = 0.83,
+        }
+        pcall(function() WindUI:AddTheme(theme) end)
+        local t = WindUI.GetThemes and WindUI:GetThemes() or WindUI.Themes
+        if t then t["Rainbow"] = theme end
+    end
+
+    function RainbowTheme.apply()
+        buildTheme()
+        pcall(function() WindUI:SetTheme("Rainbow") end)
+        if BorderFX and BorderFX.rainbow then pcall(BorderFX.rainbow, RainbowTheme.t) end
+    end
+
+    function RainbowTheme.stop()
+        pcall(function() WindUI:SetTheme("Dark") end)
+        if BorderFX and BorderFX.restore then pcall(BorderFX.restore) end
+    end
+
+    task.spawn(function()
+        while true do
+            if RainbowTheme.on then
+                RainbowTheme.t = (RainbowTheme.t + HUE_SPEED) % 1
+                RainbowTheme.rot = (RainbowTheme.rot + ROT_SPEED) % 360
+                pcall(buildTheme)
+                pcall(function() WindUI:SetTheme("Rainbow") end)
+                if BorderFX and BorderFX.rainbow then pcall(BorderFX.rainbow, RainbowTheme.t) end
+                task.wait(TICK)
+            else
+                task.wait(0.3)
+            end
+        end
+    end)
+end
+
+-- ===== 透明主题（沿用彩虹主题的渐变 + 透明逻辑）=====
+local TransTheme = { on = false }
+
+do
+    local ALPHA = 0.28
+    local BG_LEVEL = 0.5
+
+    local function tgrad(c1, c2, rot)
+        return {
+            Color = ColorSequence.new(c1, c2),
+            Transparency = NumberSequence.new(ALPHA),
+            Rotation = rot or 0,
+        }
+    end
+
+    local function buildTrans()
+        local theme = {
+            Name = "透明",
+            Accent = tgrad(Color3.fromRGB(245, 197, 24), Color3.fromRGB(255, 226, 133), 45),
+            Dialog = tgrad(Color3.fromRGB(42, 22, 34), Color3.fromRGB(26, 12, 20), 135),
+            Outline = tgrad(Color3.fromRGB(208, 64, 46), Color3.fromRGB(245, 197, 24), 0),
+            Text = Color3.fromHex("#f4ece4"),
+            Placeholder = Color3.fromHex("#8a7a85"),
+            Background = tgrad(Color3.fromRGB(22, 10, 18), Color3.fromRGB(36, 18, 30), 90),
+            Button = tgrad(Color3.fromRGB(125, 42, 51), Color3.fromRGB(90, 28, 38), 60),
+            Icon = Color3.fromHex("#f0c000"),
+            Toggle = Color3.fromHex("#f0c000"),
+            Slider = Color3.fromHex("#f0c000"),
+            Checkbox = Color3.fromHex("#f0c000"),
+            PanelBackground = Color3.fromRGB(0, 0, 0),
+            PanelBackgroundTransparency = 0.9,
+            SliderIcon = Color3.fromHex("#c7a55b"),
+            Primary = Color3.fromHex("#f0c000"),
+            LabelBackground = Color3.fromRGB(0, 0, 0),
+            LabelBackgroundTransparency = 0.83,
+            ElementBackground = tgrad(Color3.fromRGB(44, 26, 36), Color3.fromRGB(36, 20, 30), 0),
+            ElementBackgroundTransparency = 0,
+        }
+        pcall(function() WindUI:AddTheme(theme) end)
+        local t = WindUI.GetThemes and WindUI:GetThemes() or WindUI.Themes
+        if t then t["透明"] = theme end
+    end
+
+    function TransTheme.apply()
+        buildTrans()
+        pcall(function() WindUI:SetTheme("透明") end)
+        pcall(function() MainWindow:SetBackgroundTransparency(BG_LEVEL) end)
+    end
+
+    function TransTheme.stop()
+        if RainbowTheme.on then
+            RainbowTheme.apply()
+        else
+            pcall(function() WindUI:SetTheme("Dark") end)
+            pcall(function() MainWindow:SetBackgroundTransparency(0) end)
+        end
+    end
+end
+
+-- ===== 窗口装饰边框（红金双线 + 四角金色饰件）=====
+do
+    local root = MainWindow.UIElements and MainWindow.UIElements.Main
+    if root then
+        local radius = MainWindow.UICorner or 16
+        local GOLD = Color3.fromRGB(245, 197, 24)
+        local RED = Color3.fromRGB(208, 64, 46)
+        local parts = {}
+
+        local overlay = Instance.new("Frame")
+        overlay.Name = "XY_Border"
+        overlay.Size = UDim2.new(1, 0, 1, 0)
+        overlay.BackgroundTransparency = 1
+        overlay.BorderSizePixel = 0
+        overlay.ZIndex = 500
+        overlay.Active = false
+        overlay.Parent = root
+        local oc = Instance.new("UICorner")
+        oc.CornerRadius = UDim.new(0, radius)
+        oc.Parent = overlay
+
+        local s1 = Instance.new("UIStroke")
+        s1.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+        s1.Thickness = 2
+        s1.Color = RED
+        s1.Parent = overlay
+        parts[#parts + 1] = { o = s1, p = "Color", c = RED }
+
+        local inner = Instance.new("Frame")
+        inner.Name = "InnerLine"
+        inner.Position = UDim2.new(0, 4, 0, 4)
+        inner.Size = UDim2.new(1, -8, 1, -8)
+        inner.BackgroundTransparency = 1
+        inner.BorderSizePixel = 0
+        inner.ZIndex = 501
+        inner.Parent = overlay
+        local ic = Instance.new("UICorner")
+        ic.CornerRadius = UDim.new(0, math.max(radius - 4, 0))
+        ic.Parent = inner
+        local s2 = Instance.new("UIStroke")
+        s2.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+        s2.Thickness = 1
+        s2.Color = GOLD
+        s2.Transparency = 0.15
+        s2.Parent = inner
+        parts[#parts + 1] = { o = s2, p = "Color", c = GOLD }
+
+        local function corner(ax, ay)
+            local px, py = (ax == 0) and 0 or 1, (ay == 0) and 0 or 1
+
+            local d = Instance.new("Frame")
+            d.Size = UDim2.new(0, 9, 0, 9)
+            d.AnchorPoint = Vector2.new(0.5, 0.5)
+            d.Position = UDim2.new(px, (ax == 0) and 11 or -11, py, (ay == 0) and 11 or -11)
+            d.Rotation = 45
+            d.BackgroundColor3 = GOLD
+            d.BorderSizePixel = 0
+            d.ZIndex = 502
+            d.Parent = overlay
+            parts[#parts + 1] = { o = d, p = "BackgroundColor3", c = GOLD }
+
+            local hx = Instance.new("Frame")
+            hx.BackgroundColor3 = GOLD
+            hx.BorderSizePixel = 0
+            hx.Size = UDim2.new(0, 22, 0, 2)
+            hx.AnchorPoint = Vector2.new(ax == 0 and 0 or 1, 0.5)
+            hx.Position = UDim2.new(px, (ax == 0) and 18 or -18, py, (ay == 0) and 5 or -5)
+            hx.ZIndex = 502
+            hx.Parent = overlay
+            parts[#parts + 1] = { o = hx, p = "BackgroundColor3", c = GOLD }
+
+            local vy = Instance.new("Frame")
+            vy.BackgroundColor3 = GOLD
+            vy.BorderSizePixel = 0
+            vy.Size = UDim2.new(0, 2, 0, 22)
+            vy.AnchorPoint = Vector2.new(0.5, ay == 0 and 0 or 1)
+            vy.Position = UDim2.new(px, (ax == 0) and 5 or -5, py, (ay == 0) and 18 or -18)
+            vy.ZIndex = 502
+            vy.Parent = overlay
+            parts[#parts + 1] = { o = vy, p = "BackgroundColor3", c = GOLD }
+        end
+        corner(0, 0); corner(1, 0); corner(0, 1); corner(1, 1)
+
+        BorderFX = {
+            rainbow = function(t)
+                for i, rec in ipairs(parts) do
+                    local c = Color3.fromHSV(((t or 0) + i * 0.04) % 1, 0.8, 0.85)
+                    pcall(function() rec.o[rec.p] = c end)
+                end
+            end,
+            restore = function()
+                for _, rec in ipairs(parts) do
+                    pcall(function() rec.o[rec.p] = rec.c end)
+                end
+            end,
+        }
+        BorderFX.restore()
+
+        -- 主界面最小化时边框一起隐藏
+        local innerMain = root:FindFirstChild("Main")
+        if innerMain then
+            overlay.Visible = innerMain.Visible
+            innerMain:GetPropertyChangedSignal("Visible"):Connect(function()
+                overlay.Visible = innerMain.Visible
+            end)
+        end
+    end
+end
+
 -- 顶栏右上角 关闭/最小化/最大化 三个按钮放大（Mac 模式 24px，UIScale 放到 2.2 倍 + 顶栏加高到 56）
 do
     local TOPBAR_SCALE = 2.2
@@ -816,8 +1111,8 @@ do
 
     -- 中间的卡片
     local card = Instance.new("Frame")
-    card.Size = UDim2.new(0, 330, 0, 216)
-    card.Position = UDim2.new(0.5, -165, 0.5, -108)
+    card.Size = UDim2.new(0, 480, 0, 360)
+    card.Position = UDim2.new(0.5, -240, 0.5, -180)
     card.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
     card.BackgroundTransparency = 0.05
     card.BorderSizePixel = 0
@@ -829,39 +1124,51 @@ do
     cardStroke.Transparency = 1
     cardStroke.Parent = card
 
+    -- 顶部新年装饰排
+    local deco = Instance.new("TextLabel")
+    deco.Size = UDim2.new(1, -20, 0, 30)
+    deco.Position = UDim2.new(0, 10, 0, 6)
+    deco.BackgroundTransparency = 1
+    deco.Font = Enum.Font.GothamBold
+    deco.TextSize = 22
+    deco.Text = "🏮   ✨   🧧   ✨   🏮"
+    deco.TextTransparency = 1
+    deco.Parent = card
+
+    -- 大标题：新年快乐
     local title = Instance.new("TextLabel")
-    title.Size = UDim2.new(1, -20, 0, 46)
-    title.Position = UDim2.new(0, 12, 0, 20)
+    title.Size = UDim2.new(1, -20, 0, 74)
+    title.Position = UDim2.new(0, 10, 0, 34)
     title.BackgroundTransparency = 1
     title.Font = Enum.Font.GothamBlack
-    title.TextSize = 30
+    title.TextSize = 46
     title.TextColor3 = Color3.fromRGB(255, 255, 255)
-    title.Text = "星月交辉"
+    title.Text = "🎉 新年快乐 🎉"
     title.TextTransparency = 1
     title.Parent = card
     local tg = Instance.new("UIGradient")
     tg.Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 190, 120)),
-        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(230, 140, 255)),
-        ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 200, 255)),
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 220, 120)),
+        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 110, 90)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 205, 100)),
     })
     tg.Parent = title
 
     local sub = Instance.new("TextLabel")
-    sub.Size = UDim2.new(1, -20, 0, 22)
-    sub.Position = UDim2.new(0, 12, 0, 66)
+    sub.Size = UDim2.new(1, -20, 0, 24)
+    sub.Position = UDim2.new(0, 10, 0, 112)
     sub.BackgroundTransparency = 1
     sub.Font = Enum.Font.Gotham
-    sub.TextSize = 13
-    sub.TextColor3 = Color3.fromRGB(190, 190, 205)
-    sub.Text = "WindUI · V4.2.0 · 正在加载"
+    sub.TextSize = 15
+    sub.TextColor3 = Color3.fromRGB(210, 210, 225)
+    sub.Text = "星月交辉 · WindUI · V4.3.0 · 正在加载"
     sub.TextTransparency = 1
     sub.Parent = card
 
     -- 进度条
     local barBg = Instance.new("Frame")
-    barBg.Size = UDim2.new(1, -40, 0, 8)
-    barBg.Position = UDim2.new(0, 20, 0, 96)
+    barBg.Size = UDim2.new(1, -50, 0, 10)
+    barBg.Position = UDim2.new(0, 25, 0, 150)
     barBg.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
     barBg.BorderSizePixel = 0
     barBg.Parent = card
@@ -869,29 +1176,35 @@ do
 
     local bar = Instance.new("Frame")
     bar.Size = UDim2.new(0, 0, 1, 0)
-    bar.BackgroundColor3 = Color3.fromRGB(160, 120, 255)
+    bar.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
     bar.BorderSizePixel = 0
     bar.Parent = barBg
     Instance.new("UICorner", bar).CornerRadius = UDim.new(1, 0)
+    local barGrad = Instance.new("UIGradient")
+    barGrad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 210, 90)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 90, 70)),
+    })
+    barGrad.Parent = bar
 
     -- 通知文字（弹窗内容）
     local note = Instance.new("TextLabel")
-    note.Size = UDim2.new(1, -30, 0, 56)
-    note.Position = UDim2.new(0, 15, 0, 112)
+    note.Size = UDim2.new(1, -40, 0, 76)
+    note.Position = UDim2.new(0, 20, 0, 172)
     note.BackgroundTransparency = 1
     note.Font = Enum.Font.Gotham
-    note.TextSize = 12
+    note.TextSize = 13
     note.TextWrapped = true
     note.TextXAlignment = Enum.TextXAlignment.Left
-    note.TextColor3 = Color3.fromRGB(210, 210, 220)
+    note.TextColor3 = Color3.fromRGB(215, 215, 230)
     note.TextTransparency = 1
-    note.Text = "已加载 21 个分组 · 通用 / 传送 / 人物 / 音乐 / 更多游戏脚本\nV4.2.0：开场动画 · 性能优化 · 车辆加速 · 点击器 · 即时互动"
+    note.Text = "已加载 21 个分组 · 通用 / 传送 / 人物 / 音乐 / 更多游戏脚本\nV4.3.0：主题系统 · 窗口边框 · 新年开场 · 雪花装饰 · 自动放技能\n🎁 新年快乐，万事顺意！"
     note.Parent = card
 
     -- 跳过按钮
     local skip = Instance.new("TextButton")
-    skip.Size = UDim2.new(0, 112, 0, 32)
-    skip.Position = UDim2.new(0.5, -56, 1, -42)
+    skip.Size = UDim2.new(0, 130, 0, 36)
+    skip.Position = UDim2.new(0.5, -65, 1, -56)
     skip.BackgroundColor3 = Color3.fromRGB(70, 60, 110)
     skip.BorderSizePixel = 0
     skip.Font = Enum.Font.GothamBold
@@ -904,6 +1217,58 @@ do
 
     -- 动画序列
     local closed, opened = false, false
+
+    -- 新年彩纸 + 烟花（掉落动画）
+    do
+        local colors = { Color3.fromRGB(255, 90, 90), Color3.fromRGB(255, 205, 70), Color3.fromRGB(120, 220, 255), Color3.fromRGB(185, 130, 255), Color3.fromRGB(120, 240, 150) }
+        for i = 1, 44 do
+            local c = Instance.new("Frame")
+            c.Size = UDim2.new(0, 5 + math.random(0, 6), 0, 10 + math.random(0, 8))
+            c.BackgroundColor3 = colors[math.random(1, #colors)]
+            c.BorderSizePixel = 0
+            c.Rotation = math.random(0, 360)
+            c.Position = UDim2.new(math.random(), 0, -0.1, 0)
+            c.ZIndex = 1
+            c.Parent = sg
+            task.spawn(function()
+                while c.Parent and not closed do
+                    local dur = 2 + math.random() * 2.5
+                    local x = math.random()
+                    pcall(function()
+                        TS:Create(c, TweenInfo.new(dur, Enum.EasingStyle.Linear), {
+                            Position = UDim2.new(x, 0, 1.15, 0),
+                            Rotation = c.Rotation + math.random(-240, 240),
+                        }):Play()
+                    end)
+                    task.wait(dur)
+                    if c.Parent then
+                        c.Position = UDim2.new(math.random(), 0, -0.1, 0)
+                    end
+                end
+            end)
+        end
+
+        for i = 1, 5 do
+            local fw = Instance.new("TextLabel")
+            fw.BackgroundTransparency = 1
+            fw.Font = Enum.Font.GothamBold
+            fw.TextSize = 44
+            fw.Text = (i % 2 == 0) and "🎆" or "🎇"
+            fw.Size = UDim2.new(0, 70, 0, 70)
+            fw.Position = UDim2.new(0.05 + math.random() * 0.82, 0, 0.08 + math.random() * 0.6, 0)
+            fw.TextTransparency = 1
+            fw.ZIndex = 1
+            fw.Parent = sg
+            task.spawn(function()
+                while fw.Parent and not closed do
+                    pcall(function() TS:Create(fw, TweenInfo.new(0.5), { TextTransparency = 0.1 }):Play() end)
+                    task.wait(0.6)
+                    pcall(function() TS:Create(fw, TweenInfo.new(0.8), { TextTransparency = 1 }):Play() end)
+                    task.wait(1.0)
+                end
+            end)
+        end
+    end
     local function closeSplash()
         if closed then return end
         closed = true
@@ -918,9 +1283,9 @@ do
         pcall(function()
             local out = TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
             TS:Create(mask, out, { BackgroundTransparency = 1 }):Play()
-            TS:Create(card, out, { Size = UDim2.new(0, 280, 0, 170),
-                Position = UDim2.new(0.5, -140, 0.5, -85), BackgroundTransparency = 1 }):Play()
-            for _, t in ipairs({ title, sub, note, skip }) do
+            TS:Create(card, out, { Size = UDim2.new(0, 380, 0, 280),
+                Position = UDim2.new(0.5, -190, 0.5, -140), BackgroundTransparency = 1 }):Play()
+            for _, t in ipairs({ deco, title, sub, note, skip }) do
                 TS:Create(t, out, { TextTransparency = 1 }):Play()
             end
             TS:Create(cardStroke, out, { Transparency = 1 }):Play()
@@ -948,23 +1313,24 @@ do
         TS:Create(mask, TweenInfo.new(0.35), { BackgroundTransparency = 0.05 }):Play()
         task.wait(0.15)
         -- 卡片弹入：从稍小放大 + 描边亮起
-        card.Size = UDim2.new(0, 268, 0, 172)
-        card.Position = UDim2.new(0.5, -134, 0.5, -86)
+        card.Size = UDim2.new(0, 400, 0, 300)
+        card.Position = UDim2.new(0.5, -200, 0.5, -150)
         card.BackgroundTransparency = 1
-        TS:Create(card, t1, { Size = UDim2.new(0, 330, 0, 216), Position = UDim2.new(0.5, -165, 0.5, -108),
+        TS:Create(card, t1, { Size = UDim2.new(0, 480, 0, 360), Position = UDim2.new(0.5, -240, 0.5, -180),
             BackgroundTransparency = 0.05 }):Play()
         TS:Create(cardStroke, t1, { Transparency = 0.2 }):Play()
         task.wait(0.12)
         -- 标题 / 副标题 / 通知逐行淡入
+        TS:Create(deco, TweenInfo.new(0.4), { TextTransparency = 0 }):Play()
         TS:Create(title, TweenInfo.new(0.45), { TextTransparency = 0 }):Play()
         task.wait(0.18)
         TS:Create(sub, TweenInfo.new(0.4), { TextTransparency = 0 }):Play()
         TS:Create(note, TweenInfo.new(0.4), { TextTransparency = 0.1 }):Play()
         TS:Create(skip, TweenInfo.new(0.4), { BackgroundTransparency = 0 }):Play()
-        -- 进度条 2.2 秒填满
-        TS:Create(bar, TweenInfo.new(2.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+        -- 进度条 4.2 秒填满
+        TS:Create(bar, TweenInfo.new(4.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
             { Size = UDim2.new(1, 0, 1, 0) }):Play()
-        task.wait(2.25)
+        task.wait(4.3)
         if not closed then closeSplash() end
     end)
 
@@ -1000,7 +1366,7 @@ function CFG.reg_item(id, label, get, set)
 end
 
 function CFG.dump()
-    local lines = { "-- 550W 配置（V4.2.0）" }
+    local lines = { "-- 550W 配置（V4.3.0）" }
     for _, it in ipairs(CFG.reg) do
         local ok, v = pcall(it.get)
         if ok and v ~= nil then
@@ -1129,24 +1495,18 @@ bin:Paragraph({ Title = "作者QQ群：781759165" })
 
 bin:Paragraph({ Title = "作者QQ频道：868h663073" })
 
-bin:Paragraph({ Title = "当前版本：V4.2.0（WindUI 功能扩展版，2026-12-07）" })
+bin:Paragraph({ Title = "当前版本：V4.3.0（WindUI 功能扩展版，2027-01-01）" })
 
 bin:Paragraph({ Title = "更新日志：" })
 
-bin:Paragraph({ Title = "==== V4.2.0 本次大更新 ====" })
-bin:Paragraph({ Title = "【开场动画】新增开场动画，带跳过按钮" })
-bin:Paragraph({ Title = "【开场动画】支持重播（信息 → UI设置）" })
-bin:Paragraph({ Title = "【性能优化】新增独立分组『性能优化』（默认关闭）：一键关阴影/后处理/降画质，另有「立即清理内存与残留 GUI」" })
-bin:Paragraph({ Title = "【性能优化】追踪类功能改为候选缓存扫描（0.4 秒重建一次、单次上限 1200 节点），不再每帧全场景遍历" })
-bin:Paragraph({ Title = "【车辆加速】原生模式（只改 VehicleSeat 的 MaxSpeed/Torque，转向不受影响）+ 推进器模式（BodyVelocity 持续加速）" })
-bin:Paragraph({ Title = "【车辆加速】可调目标速度、加速度、转向顺滑度、横向抓地力、过弯降速、角速度上限；横向速度另可加助推" })
-bin:Paragraph({ Title = "【车辆加速】悬浮按钮「车」：长按加速、点击模式可切换、可固定位置；默认目标 200 / 加速 300" })
-bin:Paragraph({ Title = "【点击器】6 种点击方式可切换（VirtualUser / VIM / mouse1click / firesignal / connections / Prompt），面板可拖动、可隐藏鼠标指针" })
-bin:Paragraph({ Title = "【传送】传送到指定玩家、自动跟随、传送到最近玩家、高度偏移；新增『点击传送』：点场景即传（射线落点），带「瞬」悬浮按钮" })
-bin:Paragraph({ Title = "【即时互动】独立分组：自动即时互动（间隔/范围可调）+ 互动时间（自定义 ProximityPrompt 长按时长，0=瞬发）" })
-bin:Paragraph({ Title = "【夜视/除雾】改为每帧渲染前压制，游戏改回来也顶不住；不闪、不白屏，关闭时完整还原原始光照与雾参数" })
-bin:Paragraph({ Title = "【UI 设置】背景半透明与「整块面板半透明（含按钮与文字）」两个开关，分别带 25/50/80/95% 与 35/55/75% 档位" })
-bin:Paragraph({ Title = "【稳定性】修复「超过 200 个局部变量」导致整脚本无法运行的问题；修复标签构建位置错误导致后续页面打不开；补回 12 个丢失按钮" })
+bin:Paragraph({ Title = "==== V4.3.0 本次更新 ====" })
+bin:Paragraph({ Title = "【主题】新增「暗红金」主题与「透明主题」；「彩虹主题」改为动态：彩虹边框 + 内部透明 + 文字不透明" })
+bin:Paragraph({ Title = "【主题】修复主题切换；关闭主题回到默认深色；UI 设置里可随时切换" })
+bin:Paragraph({ Title = "【窗口装饰】新增红金双线边框 + 四角金色菱形/金线角饰；彩虹主题下边框跟着变色；最小化时一起隐藏" })
+bin:Paragraph({ Title = "【雪花装饰】新增飘落雪花；最小化时自动隐藏" })
+bin:Paragraph({ Title = "【车辆加速】「车」按钮换成统一新样式：固定「加速」、按下缩放反馈、外圈渐变动画" })
+bin:Paragraph({ Title = "【更多游戏脚本】新增「百万反派生存（Survive a Million Villains）」分组：自动放技能（新 UI）+ 侦察脚本" })
+bin:Paragraph({ Title = "【自动放技能】新 UI：技能圆钮（拖动 / 长按触发 / 固定）、自动施放、间隔 / Slot / InputId、自动闪避、打一发" })
 
 bin:Paragraph({ Title = "欢迎您，亲爱的"..game.Players.LocalPlayer.Name.. "" })
     
@@ -1162,112 +1522,19 @@ bin:Paragraph({ Title = "当前游戏ID为:" .. game.GameId .. "" })
 
 local bin = Tab:Section({ Title = "UI设置" })
 
-    -- 透明 UI：一键把面板背景变成半透明（再点恢复）
-    local uiTransLevel = 0.8
+    -- 透明主题（新主题：渐变 + 透明，像彩虹主题那样）
     bin:Toggle({
-        Title = "透明UI（面板变半透明）",
+        Title = "透明主题",
         Value = false,
         Callback = function(state)
-            pcall(function()
-                if state then
-                    if MainWindow.SetBackgroundTransparency then
-                        MainWindow:SetBackgroundTransparency(uiTransLevel)
-                    else
-                        MainWindow:ToggleTransparency(true)
-                    end
-                else
-                    if MainWindow.SetBackgroundTransparency then
-                        MainWindow:SetBackgroundTransparency(0)
-                    else
-                        MainWindow:ToggleTransparency(false)
-                    end
-                end
-            end)
-        end,
-    })
-
-    -- 整块面板半透明（连按钮、文字一起变透）
-    local fullLevel = 0.55
-    local fullOn = false
-    local savedT = {}
-
-    local function panelRoot()
-        local r
-        pcall(function() r = MainWindow.UIElements.Main end)
-        return r
-    end
-
-    local function applyFull(on)
-        local root = panelRoot()
-        if not root then return false end
-        if on then
-            savedT = {}
-            for _, d in ipairs(root:GetDescendants()) do
-                pcall(function()
-                    if d:IsA("ImageLabel") or d:IsA("ImageButton") then
-                        savedT[d] = { img = d.ImageTransparency }
-                        d.ImageTransparency = math.min(1, (savedT[d].img or 0) + fullLevel)
-                    elseif d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
-                        savedT[d] = { bg = d.BackgroundTransparency, txt = d.TextTransparency }
-                        d.BackgroundTransparency = math.min(1, (savedT[d].bg or 0) + fullLevel)
-                        d.TextTransparency = math.min(1, (savedT[d].txt or 0) + fullLevel * 0.35)
-                    elseif d:IsA("Frame") then
-                        savedT[d] = { bg = d.BackgroundTransparency }
-                        d.BackgroundTransparency = math.min(1, (savedT[d].bg or 0) + fullLevel)
-                    end
-                end)
-            end
-        else
-            for d, rec in pairs(savedT) do
-                pcall(function()
-                    if rec.img then d.ImageTransparency = rec.img end
-                    if rec.bg then d.BackgroundTransparency = rec.bg end
-                    if rec.txt then d.TextTransparency = rec.txt end
-                end)
-            end
-            savedT = {}
-        end
-        return true
-    end
-
-    bin:Toggle({
-        Title = "整块面板半透明（含按钮与文字）",
-        Value = false,
-        Callback = function(state)
-            fullOn = state
-            pcall(applyFull, state)
-        end,
-    })
-
-    bin:Button({ Title = "切换整块透明度（35% → 55% → 75%）", Callback = function(b)
-        local steps = { 0.35, 0.55, 0.75 }
-        local i = 1
-        for k, v in ipairs(steps) do
-            if math.abs(v - fullLevel) < 0.001 then i = k % #steps + 1 break end
-        end
-        -- 先还原，再按新档位重算，避免叠加
-        pcall(applyFull, false)
-        fullLevel = steps[i]
-        if fullOn then pcall(applyFull, true) end
-        pcall(function() b:SetTitle(("整块透明度 %d%%（点我切换）"):format(math.floor(fullLevel * 100))) end)
-    end })
-
-    bin:Button({ Title = "切换透明度（25% → 50% → 80% → 95%）", Callback = function(b)
-        local steps = { 0.25, 0.5, 0.8, 0.95 }
-        local i = 1
-        for k, v in ipairs(steps) do
-            if math.abs(v - uiTransLevel) < 0.001 then i = k % #steps + 1 break end
-        end
-        uiTransLevel = steps[i]
-        pcall(function()
-            if MainWindow.SetBackgroundTransparency then
-                MainWindow:SetBackgroundTransparency(uiTransLevel)
+            TransTheme.on = state
+            if state then
+                TransTheme.apply()
             else
-                MainWindow:ToggleTransparency(true)
+                TransTheme.stop()
             end
-            b:SetTitle(("当前透明度 %d%%（点我切换）"):format(math.floor(uiTransLevel * 100)))
-        end)
-    end })
+        end,
+    })
 
     -- =====================================================
     -- 『性能优化』分组（默认全部关闭）
@@ -1368,10 +1635,24 @@ local bin = Tab:Section({ Title = "UI设置" })
         if gui then gui:Destroy() end
     end })
 
-    bin:Toggle({ Title = "彩虹主题", Flag = "rainbow_ui", Value = false, Callback = function(state)
-        -- WindUI 自带 Rainbow 主题（十六套之一），切主题比改单个控件颜色干净
+    bin:Toggle({ Title = "彩虹主题（动态）", Flag = "rainbow_ui", Value = false, Callback = function(state)
+        RainbowTheme.on = state
+        if state then
+            RainbowTheme.apply()
+            pcall(function() MainWindow:SetBackgroundTransparency(0.5) end)
+        else
+            RainbowTheme.stop()
+            if TransTheme.on then
+                TransTheme.apply()
+            else
+                pcall(function() MainWindow:SetBackgroundTransparency(0) end)
+            end
+        end
+    end })
+
+    bin:Toggle({ Title = "暗红金主题（切换 UI 风格，关=默认深色）", Value = true, Callback = function(state)
         local ok, err = pcall(function()
-            MainWindow:SetTheme(state and "Rainbow" or "Dark")
+            WindUI:SetTheme(state and "暗红金" or "Dark")
         end)
         if not ok then notify("切换主题失败: " .. tostring(err)) end
     end })
@@ -4855,7 +5136,7 @@ LazyTab("联动脚本", '72006204990285', function(Tab)
 
 local tool = Tab:Section({ Title = "『联动』" })
 
-tool:Button({ Title = "夜脚本（yejiaoben）", Callback = function()
+tool:Button({ Title = "YE 脚本（yejiaoben）", Callback = function()
 Load("https://raw.githubusercontent.com/ylt410/roblox-Script/refs/heads/main/yejiaoben")
 end })
 
@@ -9706,3 +9987,97 @@ tool:Toggle({ Title = "afk", Flag = "afk_mode", Value = false, Callback = functi
 end })
 
 end)
+
+-- ===== 雪花装饰（放在主 UI 下层，不挡脚本内容）=====
+do
+    local hosts = {}
+    pcall(function() if gethui then hosts[#hosts + 1] = gethui() end end)
+    hosts[#hosts + 1] = CoreGui
+    if LocalPlayer:FindFirstChild("PlayerGui") then hosts[#hosts + 1] = LocalPlayer.PlayerGui end
+
+    for _, host in ipairs(hosts) do
+        pcall(function()
+            local old = host:FindFirstChild("XY_Snow")
+            if old then old:Destroy() end
+        end)
+    end
+
+    local snow = Instance.new("ScreenGui")
+    snow.Name = "XY_Snow"
+    snow.IgnoreGuiInset = true
+    snow.ResetOnSpawn = false
+    snow.DisplayOrder = -100000        -- 在 WindUI(-99999) 下面
+    local hung = false
+    for _, host in ipairs(hosts) do
+        if not hung then
+            pcall(function() snow.Parent = host; hung = snow.Parent ~= nil end)
+        end
+    end
+
+    local flakes = {}
+    for i = 1, 36 do
+        local f = Instance.new("TextLabel")
+        f.BackgroundTransparency = 1
+        f.BorderSizePixel = 0
+        f.Font = Enum.Font.GothamBold
+        f.Text = "❄"
+        f.TextSize = 14 + math.random(0, 22)
+        f.TextColor3 = Color3.fromRGB(225, 240, 255)
+        f.TextTransparency = 0.2 + math.random() * 0.4
+        f.Size = UDim2.new(0, 60, 0, 60)
+        f.AnchorPoint = Vector2.new(0.5, 0.5)
+        f.Position = UDim2.new(math.random(), 0, math.random(), 0)
+        f.Rotation = math.random(0, 360)
+        f.Parent = snow
+        flakes[#flakes + 1] = {
+            f = f,
+            x = math.random(),
+            y = math.random() * 1.1 - 0.05,
+            spd = 0.015 + math.random() * 0.03,
+            sway = 0.01 + math.random() * 0.03,
+            ph = math.random() * 6.28,
+            rot = f.Rotation,
+            rspd = (math.random() - 0.5) * 60,
+        }
+    end
+
+    -- 主界面最小化时雪花一起消失，恢复时再出现
+    local function syncSnow()
+        pcall(function()
+            local inner = MainWindow.UIElements.Main:FindFirstChild("Main")
+            if inner then
+                local want = inner.Visible == true
+                if snow.Enabled ~= want then snow.Enabled = want end
+            end
+        end)
+    end
+    syncSnow()
+    pcall(function()
+        local inner = MainWindow.UIElements.Main:FindFirstChild("Main")
+        if inner then inner:GetPropertyChangedSignal("Visible"):Connect(syncSnow) end
+    end)
+
+    task.spawn(function()
+        local last = os.clock()
+        while snow.Parent do
+            local now = os.clock()
+            local dt = math.min(now - last, 0.1)
+            last = now
+            for _, s in ipairs(flakes) do
+                s.y = s.y + s.spd * dt
+                s.ph = s.ph + dt * 1.6
+                s.rot = s.rot + s.rspd * dt
+                if s.y > 1.05 then
+                    s.y = -0.05
+                    s.x = math.random()
+                end
+                local px = s.x + math.sin(s.ph) * s.sway
+                pcall(function()
+                    s.f.Position = UDim2.new(px, 0, s.y, 0)
+                    s.f.Rotation = s.rot
+                end)
+            end
+            task.wait(0.05)
+        end
+    end)
+end
