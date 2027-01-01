@@ -217,14 +217,14 @@ wait(stayTime)
 local reverseTween = game:GetService("TweenService"):Create(frame, TweenInfo.new(tweenTime, Enum.EasingStyle.Linear), {
     Position = UDim2.new(1, 0, 0.75, 0)
 })
-]]
+
 reverseTween:Play()
 reverseTween.Completed:Wait()
 
 textLabel:Destroy()
 smallTextLabel:Destroy()
 frame:Destroy()
-
+]]
 local toggleSwitch = Instance.new("TextButton")
 toggleSwitch.Text = "正在阅读"
 toggleSwitch.Position = UDim2.new(0.8, 0, 0.9, 0)
