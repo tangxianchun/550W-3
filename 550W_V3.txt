@@ -5905,7 +5905,7 @@ vLbl()
                 local fab = Instance.new("TextButton")
                 fab.Name = "Fab"
                 fab.Size = UDim2.new(0, 60, 0, 60)
-                fab.Position = UDim2.new(1, -76, 0, 200)
+                fab.Position = UDim2.new(1, -92, 0, 200)
                 fab.BackgroundColor3 = Color3.fromRGB(110, 80, 220)
                 fab.BackgroundTransparency = 0.35
                 fab.BorderSizePixel = 0
@@ -5918,9 +5918,20 @@ vLbl()
                 Instance.new("UICorner", fab).CornerRadius = UDim.new(1, 0)
                 local fabStroke = Instance.new("UIStroke")
                 fabStroke.Thickness = 2
-                fabStroke.Color = Color3.fromRGB(170, 150, 255)
-                fabStroke.Transparency = 0.3
+                fabStroke.Color = Color3.fromRGB(150, 220, 255)
+                fabStroke.Transparency = 0.15
                 fabStroke.Parent = fab
+                local fabDot = Instance.new("Frame")
+                fabDot.Name = "Dot"
+                fabDot.Size = UDim2.new(0, 10, 0, 10)
+                fabDot.Position = UDim2.new(0.5, -5, 0, 6)
+                fabDot.BackgroundColor3 = Color3.fromRGB(120, 140, 170)
+                fabDot.BorderSizePixel = 0
+                fabDot.Parent = fab
+                Instance.new("UICorner", fabDot).CornerRadius = UDim.new(1, 0)
+                -- 与其它悬浮按钮同一套样式：66×66 蓝底白字 + 小灯 + 流光描边
+                XY_FabStyle(fab, fabStroke, fabDot)
+                XY_FabRing(fabStroke, fabDot, function() return CS.on end)
 
                 -- 面板
                 local panel = Instance.new("Frame")
