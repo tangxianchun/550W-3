@@ -203,128 +203,177 @@ end
 end
 
 if isAgreed() then
-    -- 已经同意过：直接开始加载，不弹协议
     startFlow()
 else
-local toggleSwitch = Instance.new("TextButton")
-toggleSwitch.Text = "正在阅读"
-toggleSwitch.Position = UDim2.new(0.8, 0, 0.9, 0)
-toggleSwitch.Size = UDim2.new(0.15, 0.05, 0.1, 0.05)
-toggleSwitch.BackgroundColor3 = Color3.new(0, 1, 0)
-toggleSwitch.TextColor3 = Color3.new(1, 1, 1)
-toggleSwitch.TextSize = 14
-toggleSwitch.Parent = gui
+    -- ===== 协议窗口（和 V3 开场动画同款：暗色卡片 + 渐变标题 + 圆角描边）=====
+    local mask = Instance.new("Frame")
+    mask.Size = UDim2.new(1, 0, 1, 0)
+    mask.BackgroundColor3 = Color3.fromRGB(8, 8, 12)
+    mask.BackgroundTransparency = 1
+    mask.BorderSizePixel = 0
+    mask.Parent = gui
 
-local frame = Instance.new("Frame")
-frame.Size = UDim2.new(0, 400, 0, 300)
-frame.Position = UDim2.new(0.5, -200, 1, -100)
-frame.AnchorPoint = Vector2.new(0.5, 0.5, 0.5)
-frame.BackgroundColor3 = Color3.new(0, 0, 0)
-frame.Parent = gui
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 480, 0, 360)
+    frame.Position = UDim2.new(0.5, -240, 0.5, -180)
+    frame.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
+    frame.BackgroundTransparency = 0.05
+    frame.BorderSizePixel = 0
+    frame.Parent = gui
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 14)
 
-local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(0, 25)
-corner.Parent = frame
+    local stroke = Instance.new("UIStroke")
+    stroke.Thickness = 2
+    stroke.Color = Color3.fromRGB(150, 120, 255)
+    stroke.Transparency = 0.2
+    stroke.Parent = frame
 
-local textLabel1 = Instance.new("TextLabel")
-textLabel1.Text = "星月交辉脚本协议"
-textLabel1.Position = UDim2.new(0, 0, 0, 0)
-textLabel1.Size = UDim2.new(1, 0, 0.2, 0)
-textLabel1.BackgroundTransparency = 1
-textLabel1.TextColor3 = Color3.new(1, 0.84, 0)
-textLabel1.TextSize = 20
-textLabel1.Parent = frame
+    -- 顶部装饰
+    local deco = Instance.new("TextLabel")
+    deco.Size = UDim2.new(1, -20, 0, 30)
+    deco.Position = UDim2.new(0, 10, 0, 6)
+    deco.BackgroundTransparency = 1
+    deco.Font = Enum.Font.GothamBold
+    deco.TextSize = 22
+    deco.Text = "🏮   ✨   🧧   ✨   🏮"
+    deco.Parent = frame
 
-local textLabel2 = Instance.new("TextLabel")
-textLabel2.Text = "1.账号封禁与我们无关"
-textLabel2.Position = UDim2.new(0.1, 0, 0.25, 0)
-textLabel2.Size = UDim2.new(0.4, -10, 0.1, 0)
-textLabel2.BackgroundTransparency = 1
-textLabel2.TextColor3 = Color3.new(1, 0, 0)
-textLabel2.TextSize = 16
-textLabel2.Parent = frame
+    -- 标题
+    local textLabel1 = Instance.new("TextLabel")
+    textLabel1.Text = "🎊 星月交辉脚本协议 🎊"
+    textLabel1.Size = UDim2.new(1, -20, 0, 52)
+    textLabel1.Position = UDim2.new(0, 10, 0, 34)
+    textLabel1.BackgroundTransparency = 1
+    textLabel1.Font = Enum.Font.GothamBlack
+    textLabel1.TextSize = 32
+    textLabel1.TextColor3 = Color3.new(1, 1, 1)
+    textLabel1.Parent = frame
+    local tg = Instance.new("UIGradient")
+    tg.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 220, 120)),
+        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 110, 90)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 205, 100)),
+    })
+    tg.Parent = textLabel1
 
-local textLabel3 = Instance.new("TextLabel")
-textLabel3.Text = "2.本脚本拥有免费渠道，不要无脑喷"
-textLabel3.Position = UDim2.new(0.1, 0, 0.45, 0)
-textLabel3.Size = UDim2.new(0.6, -10, 0.1, 0)
-textLabel3.BackgroundTransparency = 1
-textLabel3.TextColor3 = Color3.new(1, 0, 0)
-textLabel3.TextSize = 16
-textLabel3.Parent = frame
+    -- 副标题
+    local sub = Instance.new("TextLabel")
+    sub.Size = UDim2.new(1, -20, 0, 24)
+    sub.Position = UDim2.new(0, 10, 0, 92)
+    sub.BackgroundTransparency = 1
+    sub.Font = Enum.Font.Gotham
+    sub.TextSize = 15
+    sub.TextColor3 = Color3.fromRGB(210, 210, 225)
+    sub.Text = "星月交辉 X3 · 请阅读并同意以下条款"
+    sub.Parent = frame
 
-local textLabel4 = Instance.new("TextLabel")
-textLabel4.Text = "3.一切解释权归日月星辰工作室所有"
-textLabel4.Position = UDim2.new(0.1, 0, 0.65, 0)
-textLabel4.Size = UDim2.new(0.6, -10, 0.1, 0)
-textLabel4.BackgroundTransparency = 1
-textLabel4.TextColor3 = Color3.new(1, 0, 0)
-textLabel4.TextSize = 16
-textLabel4.Parent = frame
+    -- 条款
+    local textLabel2 = Instance.new("TextLabel")
+    textLabel2.Text = "1. 账号封禁与我们无关"
+    textLabel2.Position = UDim2.new(0, 40, 0, 132)
+    textLabel2.Size = UDim2.new(1, -80, 0, 26)
+    textLabel2.BackgroundTransparency = 1
+    textLabel2.TextColor3 = Color3.fromRGB(240, 225, 205)
+    textLabel2.TextSize = 17
+    textLabel2.TextXAlignment = Enum.TextXAlignment.Left
+    textLabel2.Parent = frame
 
-local button1 = Instance.new("TextButton")
-button1.Text = "不同意"
-button1.Position = UDim2.new(0, 10, 0.8, 0)
-button1.Size = UDim2.new(0.4, -20, 0.1, 0)
-button1.BackgroundColor3 = Color3.new(1, 0, 0)
-button1.TextColor3 = Color3.new(1, 1, 1)
-button1.TextSize = 16
-button1.Parent = frame
+    local textLabel3 = Instance.new("TextLabel")
+    textLabel3.Text = "2. 本脚本拥有免费渠道，不要无脑喷"
+    textLabel3.Position = UDim2.new(0, 40, 0, 164)
+    textLabel3.Size = UDim2.new(1, -80, 0, 26)
+    textLabel3.BackgroundTransparency = 1
+    textLabel3.TextColor3 = Color3.fromRGB(240, 225, 205)
+    textLabel3.TextSize = 17
+    textLabel3.TextXAlignment = Enum.TextXAlignment.Left
+    textLabel3.Parent = frame
 
-local button2 = Instance.new("TextButton")
-button2.Text = "同意"
-button2.Position = UDim2.new(0.6, 10, 0.8, 0)
-button2.Size = UDim2.new(0.4, -20, 0.1, 0)
-button2.BackgroundColor3 = Color3.new(0, 1, 0)
-button2.TextColor3 = Color3.new(1, 1, 1)
-button2.TextSize = 16
-button2.Parent = frame
+    local textLabel4 = Instance.new("TextLabel")
+    textLabel4.Text = "3. 一切解释权归日月星辰工作室所有"
+    textLabel4.Position = UDim2.new(0, 40, 0, 196)
+    textLabel4.Size = UDim2.new(1, -80, 0, 26)
+    textLabel4.BackgroundTransparency = 1
+    textLabel4.TextColor3 = Color3.fromRGB(240, 225, 205)
+    textLabel4.TextSize = 17
+    textLabel4.TextXAlignment = Enum.TextXAlignment.Left
+    textLabel4.Parent = frame
 
-local startPos = UDim2.new(0.5, -200, 1, -100)
-local targetPos = UDim2.new(0.64, -100, 0.75, -100)
-local tweenTime = 2.5
+    -- 按钮
+    local button1 = Instance.new("TextButton")
+    button1.Text = "不同意"
+    button1.Size = UDim2.new(0, 150, 0, 42)
+    button1.Position = UDim2.new(0.5, -170, 1, -78)
+    button1.BackgroundColor3 = Color3.fromRGB(52, 52, 62)
+    button1.BorderSizePixel = 0
+    button1.Font = Enum.Font.GothamBold
+    button1.TextColor3 = Color3.new(1, 1, 1)
+    button1.TextSize = 17
+    button1.Parent = frame
+    Instance.new("UICorner", button1).CornerRadius = UDim.new(0, 10)
 
-local tween = game:GetService("TweenService"):Create(frame, TweenInfo.new(tweenTime, Enum.EasingStyle.Linear), {
-    Position = targetPos
-})
+    local button2 = Instance.new("TextButton")
+    button2.Text = "同意"
+    button2.Size = UDim2.new(0, 150, 0, 42)
+    button2.Position = UDim2.new(0.5, 20, 1, -78)
+    button2.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    button2.BorderSizePixel = 0
+    button2.Font = Enum.Font.GothamBold
+    button2.TextColor3 = Color3.new(1, 1, 1)
+    button2.TextSize = 17
+    button2.Parent = frame
+    Instance.new("UICorner", button2).CornerRadius = UDim.new(0, 10)
+    local bg2 = Instance.new("UIGradient")
+    bg2.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 200, 90)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 100, 80)),
+    })
+    bg2.Rotation = 45
+    bg2.Parent = button2
 
-tween:Play()
+    -- 阅读开关（挂到 gui 上，隐藏协议后还能点回来）
+    local toggleSwitch = Instance.new("TextButton")
+    toggleSwitch.Text = "正在阅读"
+    toggleSwitch.Size = UDim2.new(0, 140, 0, 28)
+    toggleSwitch.Position = UDim2.new(0.5, -70, 0.5, 150)
+    toggleSwitch.BackgroundColor3 = Color3.fromRGB(70, 60, 110)
+    toggleSwitch.BorderSizePixel = 0
+    toggleSwitch.Font = Enum.Font.GothamBold
+    toggleSwitch.TextColor3 = Color3.new(1, 1, 1)
+    toggleSwitch.TextSize = 14
+    toggleSwitch.Parent = gui
+    Instance.new("UICorner", toggleSwitch).CornerRadius = UDim.new(0, 8)
 
-toggleSwitch.MouseButton1Click:Connect(function()
-    if toggleSwitch.Text == "正在阅读" then
-        toggleSwitch.Text = "已隐藏协议"
-        toggleSwitch.BackgroundColor3 = Color3.new(1, 0, 0)
-        frame.Visible = false
-        textLabel1.Visible = false
-        textLabel2.Visible = false
-        textLabel3.Visible = false
-        textLabel4.Visible = false
-        button1.Visible = false
-        button2.Visible = false
-    else
-        toggleSwitch.Text = "正在阅读"
-        toggleSwitch.BackgroundColor3 = Color3.new(0, 1, 0)
-        frame.Visible = true
-        textLabel1.Visible = true
-        textLabel2.Visible = true
-        textLabel3.Visible = true
-        textLabel4.Visible = true
-        button1.Visible = true
-        button2.Visible = true
-    end
-end)
+    -- 入场：遮罩淡入 + 卡片弹入
+    local TS = game:GetService("TweenService")
+    TS:Create(mask, TweenInfo.new(0.35), { BackgroundTransparency = 0.05 }):Play()
+    frame.Size = UDim2.new(0, 400, 0, 300)
+    frame.Position = UDim2.new(0.5, -200, 0.5, -150)
+    frame.BackgroundTransparency = 1
+    TS:Create(frame, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        Size = UDim2.new(0, 480, 0, 360),
+        Position = UDim2.new(0.5, -240, 0.5, -180),
+        BackgroundTransparency = 0.05,
+    }):Play()
 
-button1.MouseButton1Click:Connect(function()
-    textLabel1:Destroy()
-    textLabel2:Destroy()
-    textLabel3:Destroy()
-    textLabel4:Destroy()
-    button1:Destroy()
-    button2:Destroy()
-    toggleSwitch:Destroy()
-    frame:Destroy()
-    
-notifications:notify{
+    toggleSwitch.MouseButton1Click:Connect(function()
+        if toggleSwitch.Text == "正在阅读" then
+            toggleSwitch.Text = "已隐藏协议"
+            toggleSwitch.BackgroundColor3 = Color3.fromRGB(190, 60, 76)
+            mask.Visible = false
+            frame.Visible = false
+        else
+            toggleSwitch.Text = "正在阅读"
+            toggleSwitch.BackgroundColor3 = Color3.fromRGB(70, 60, 110)
+            mask.Visible = true
+            frame.Visible = true
+        end
+    end)
+
+    button1.MouseButton1Click:Connect(function()
+        mask:Destroy()
+        frame:Destroy()
+        toggleSwitch:Destroy()
+        notifications:notify{
             Title = "日月星辰工作室｜星月交辉",
             Description = "您拒绝签订协议❎",
             Icon = 6031302918,
@@ -334,22 +383,15 @@ notifications:notify{
                     print("加载完成")
                 end
             },
-            Length = 5
+            Length = 5,
         }
-end)
-
+    end)
 
     button2.MouseButton1Click:Connect(function()
         saveAgreed()
-        textLabel1:Destroy()
-        textLabel2:Destroy()
-        textLabel3:Destroy()
-        textLabel4:Destroy()
-        button1:Destroy()
-        button2:Destroy()
-        toggleSwitch:Destroy()
+        mask:Destroy()
         frame:Destroy()
+        toggleSwitch:Destroy()
         startFlow()
     end)
 end
-
