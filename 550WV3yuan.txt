@@ -315,20 +315,28 @@ else
     button2.Text = "同意"
     button2.Size = UDim2.new(0, 150, 0, 42)
     button2.Position = UDim2.new(0.5, 20, 1, -78)
-    button2.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    button2.BackgroundTransparency = 1
     button2.BorderSizePixel = 0
     button2.Font = Enum.Font.GothamBold
     button2.TextColor3 = Color3.new(1, 1, 1)
     button2.TextSize = 17
+    button2.ZIndex = 2
     button2.Parent = frame
-    Instance.new("UICorner", button2).CornerRadius = UDim.new(0, 10)
-    local bg2 = Instance.new("UIGradient")
-    bg2.Color = ColorSequence.new({
+
+    local bg2 = Instance.new("Frame")
+    bg2.Size = UDim2.new(1, 0, 1, 0)
+    bg2.BackgroundColor3 = Color3.new(1, 1, 1)
+    bg2.BorderSizePixel = 0
+    bg2.ZIndex = 1
+    bg2.Parent = button2
+    Instance.new("UICorner", bg2).CornerRadius = UDim.new(0, 10)
+    local bg2g = Instance.new("UIGradient")
+    bg2g.Color = ColorSequence.new({
         ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 200, 90)),
         ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 100, 80)),
     })
-    bg2.Rotation = 45
-    bg2.Parent = button2
+    bg2g.Rotation = 45
+    bg2g.Parent = bg2
 
     -- 阅读开关（挂到 gui 上，隐藏协议后还能点回来）
     local toggleSwitch = Instance.new("TextButton")
