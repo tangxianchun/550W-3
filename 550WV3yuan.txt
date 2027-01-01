@@ -1,5 +1,5 @@
 local notifications = loadstring(game:HttpGet(("https://raw.githubusercontent.com/AbstractPoo/Main/main/Notifications.lua"), true))()
-−−[[
+
 local CoreGui = game:GetService("StarterGui")
 
 local gui = Instance.new("ScreenGui")
@@ -15,7 +15,7 @@ frame.Parent = gui
 local corner = Instance.new("UICorner")
 corner.CornerRadius = UDim.new(0, 25)
 corner.Parent = frame
-
+−−[[
 local titleLabel = Instance.new("TextLabel")
 titleLabel.Text = "日月星辰工作室安全验证系统"
 titleLabel.Size = UDim2.new(0, 300, 0, 30)
