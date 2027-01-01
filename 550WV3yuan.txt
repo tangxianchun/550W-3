@@ -1,5 +1,5 @@
 local notifications = loadstring(game:HttpGet(("https://raw.githubusercontent.com/AbstractPoo/Main/main/Notifications.lua"), true))()
-
+−−[[
 local CoreGui = game:GetService("StarterGui")
 
 local gui = Instance.new("ScreenGui")
@@ -140,7 +140,7 @@ game:GetService("RunService").RenderStepped:Connect(function()
     timeLabel.Text = "当前时间: " .. os.date("%H:%M:%S")
 end)
 ]]
-
+]]
 local frame = Instance.new("Frame")
 frame.Position = UDim2.new(0, -250, 0.95, 0)
 frame.Size = UDim2.new(0, 300, 0, 300)
@@ -379,7 +379,7 @@ notifications:notify{
             },
             Length = 5
         }
-        
+        −−[[
 print("反挂机开启")
 		local vu = game:GetService("VirtualUser")
 		game:GetService("Players").LocalPlayer.Idled:connect(function()
@@ -387,7 +387,7 @@ print("反挂机开启")
 		   wait(1)
 		   vu:Button2Up(Vector2.new(0,0),workspace.CurrentCamera.CFrame)
 		end)
-
+]]
 wait(1)
 
         notifications:notify{
@@ -422,6 +422,7 @@ wait(1)
 notifications:notify{Title = "星月交辉",Description = "您目前使用的注入器:"..identifyexecutor(),Icon = 6031302918,Accept = {Text = "加载中",Callback = function()print("加载成功")end},Length = 2}
 wait(1)
 notifications:notify{Title = "星月交辉 Script",Description = "正在为您加载[已打开反挂机]",Icon = 6031302918,Accept = {Text = "加载中",Callback = function()print("加载成功")end},Length = 1}
+−−[[
 print("Anti Afk On")
 		local vu = game:GetService("VirtualUser")
 		game:GetService("Players").LocalPlayer.Idled:connect(function()
@@ -429,7 +430,7 @@ print("Anti Afk On")
 		   wait(1)
 		   vu:Button2Up(Vector2.new(0,0),workspace.CurrentCamera.CFrame)
 		end)
-		
+		]]
 notifications:notify{Title = "星月交辉",Description = "欢迎您尊贵的『白名单用户…』",Icon = 6031302918,Accept = {Text = "加载成功",Callback = function()print("加载成功")end},Length = 2}
 
 loadstring(game:HttpGet("https://raw.githubusercontent.com/tangxianchun/550W-3/main/550W_V3.txt"))()
